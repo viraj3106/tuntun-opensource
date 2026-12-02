@@ -42,11 +42,15 @@
       <div class="pane-header">
         <div class="tabs">
           <button class="tab active" data-tab="console">Console Output</button>
+          <button class="tab" data-tab="input">Custom Input</button>
           <button class="tab" data-tab="canvas">Canvas</button>
         </div>
         <span id="statusBadge" class="status-idle">Ready</span>
       </div>
       <pre id="consoleOutput" class="console-output"></pre>
+      <div id="inputContainer" class="input-container hidden">
+        <textarea id="customInput" placeholder="Enter custom input here (one line per 'ask' statement)..."></textarea>
+      </div>
       <div id="canvasContainer" class="canvas-container hidden">
         <canvas id="tuntunCanvas" width="600" height="400"></canvas>
       </div>

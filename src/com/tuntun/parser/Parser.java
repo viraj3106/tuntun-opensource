@@ -41,12 +41,20 @@ public class Parser {
         if (match(TokenType.FIX)) return fixWordStatement();
         if (match(TokenType.IF)) return ifStatement();
         if (match(TokenType.REPEAT)) return repeatStatement();
+        if (match(TokenType.WHILE)) return whileStatement();
+        if (match(TokenType.BREAK)) return new Stmt.Break(previous().line(), previous().column());
+        if (match(TokenType.CONTINUE)) return new Stmt.Continue(previous().line(), previous().column());
         if (match(TokenType.FOR)) return forEachStatement();
         if (match(TokenType.DEFINE)) return defineStatement();
         if (match(TokenType.RETURN)) return returnStatement();
         if (match(TokenType.ASK)) return askStatement();
         if (match(TokenType.READ)) return readFileStatement();
         if (match(TokenType.WRITE)) return writeFileStatement();
+        if (match(TokenType.APPEND)) return appendStatement();
+        if (match(TokenType.PREPEND)) return prependStatement();
+        if (match(TokenType.PUT)) return putStatement();
+        if (match(TokenType.SORT)) return new Stmt.Sort(primary(), previous().line(), previous().column());
+        if (match(TokenType.REVERSE)) return new Stmt.Reverse(primary(), previous().line(), previous().column());
         if (match(TokenType.LBRACE)) return block();
 
         if (check(TokenType.IDENTIFIER) || check(TokenType.A)) {
@@ -67,6 +75,14 @@ public class Parser {
 
     private Stmt setStatement() {
         Token setTok = previous();
+        if (match(TokenType.ITEM)) {
+            Expr index = expression();
+            consume(TokenType.OF, "Expected 'of' after item index.");
+            Expr list = primary();
+            consume(TokenType.TO, "Expected 'to' before new item value.");
+            Expr value = expression();
+            return new Stmt.SetItem(index, list, value, setTok.line(), setTok.column());
+        }
         Token name = consumeVarName("Expected variable name after 'set'.");
         consume(TokenType.TO, "Expected 'to' after variable name.");
         Expr value = expression();
@@ -121,6 +137,41 @@ public class Parser {
         consume(TokenType.LBRACE, "Expected '{' after 'times'.");
         Stmt.Block body = block();
         return new Stmt.Repeat(count, body, repTok.line(), repTok.column());
+    }
+
+    private Stmt whileStatement() {
+        Token tok = previous();
+        Expr condition = expression();
+        skipNewlines();
+        consume(TokenType.LBRACE, "Expected '{' after while condition.");
+        Stmt.Block body = block();
+        return new Stmt.While(condition, body, tok.line(), tok.column());
+    }
+
+    private Stmt appendStatement() {
+        Token tok = previous();
+        Expr value = expression();
+        consume(TokenType.TO, "Expected 'to' after value in 'append'.");
+        Expr list = primary();
+        return new Stmt.Append(value, list, tok.line(), tok.column());
+    }
+
+    private Stmt prependStatement() {
+        Token tok = previous();
+        Expr value = expression();
+        consume(TokenType.TO, "Expected 'to' after value in 'prepend'.");
+        Expr list = primary();
+        return new Stmt.Prepend(value, list, tok.line(), tok.column());
+    }
+
+    private Stmt putStatement() {
+        Token tok = previous();
+        Expr key = expression();
+        consume(TokenType.AS, "Expected 'as' after key in 'put'.");
+        Expr value = expression();
+        consume(TokenType.IN, "Expected 'in' after value in 'put'.");
+        Expr map = primary();
+        return new Stmt.Put(key, value, map, tok.line(), tok.column());
     }
 
     private Stmt forEachStatement() {
@@ -199,6 +250,34 @@ public class Parser {
     }
 
     private Expr expression() {
+        return logicalOr();
+    }
+
+    private Expr logicalOr() {
+        Expr left = logicalAnd();
+        while (match(TokenType.OR)) {
+            Token op = previous();
+            Expr right = logicalAnd();
+            left = new Expr.Logical(Expr.LogicalOp.OR, left, right, op.line(), op.column());
+        }
+        return left;
+    }
+
+    private Expr logicalAnd() {
+        Expr left = comparison();
+        while (match(TokenType.AND)) {
+            Token op = previous();
+            Expr right = comparison();
+            left = new Expr.Logical(Expr.LogicalOp.AND, left, right, op.line(), op.column());
+        }
+        return left;
+    }
+
+    private Expr comparison() {
+        if (match(TokenType.NOT)) {
+            Token op = previous();
+            return new Expr.Not(comparison(), op.line(), op.column());
+        }
         Expr left = arithmetic();
         if (match(TokenType.IS)) {
             Token isTok = previous();
@@ -251,6 +330,15 @@ public class Parser {
             Expr right = arithmetic();
             return new Expr.Binary(Expr.BinaryOp.DIVIDE, left, right, op.line(), op.column());
         }
+        if (match(TokenType.REMAINDER)) {
+            Token op = previous();
+            consume(TokenType.OF, "Expected 'of' after 'remainder'.");
+            Expr left = arithmetic();
+            consume(TokenType.DIVIDED, "Expected 'divided' in 'remainder of <x> divided by <y>'.");
+            consume(TokenType.BY, "Expected 'by' after 'divided'.");
+            Expr right = arithmetic();
+            return new Expr.Binary(Expr.BinaryOp.MOD, left, right, op.line(), op.column());
+        }
         return primary();
     }
 
@@ -272,6 +360,76 @@ public class Parser {
                 return new Expr.Call(t.lexeme(), args, t.line(), t.column());
             }
             return new Expr.Variable(t.lexeme(), t.line(), t.column());
+        }
+        if (match(TokenType.GET)) {
+            Token t = previous();
+            if (match(TokenType.ITEM)) {
+                Expr index = expression();
+                consume(TokenType.FROM, "Expected 'from' after item index.");
+                Expr target = primary();
+                return new Expr.GetItem(index, target, t.line(), t.column());
+            }
+            Expr key = expression();
+            consume(TokenType.FROM, "Expected 'from' after key in 'get'.");
+            Expr map = primary();
+            return new Expr.MapGet(key, map, t.line(), t.column());
+        }
+        if (match(TokenType.HAS)) {
+            Token t = previous();
+            Expr key = expression();
+            consume(TokenType.IN, "Expected 'in' after key in 'has'.");
+            Expr map = primary();
+            return new Expr.MapHas(key, map, t.line(), t.column());
+        }
+        if (match(TokenType.POP)) {
+            Token t = previous();
+            consume(TokenType.FROM, "Expected 'from' after 'pop'.");
+            return new Expr.Pop(primary(), t.line(), t.column());
+        }
+        if (match(TokenType.DEQUEUE)) {
+            Token t = previous();
+            consume(TokenType.FROM, "Expected 'from' after 'dequeue'.");
+            return new Expr.Dequeue(primary(), t.line(), t.column());
+        }
+        if (match(TokenType.UPPERCASE)) {
+            Token t = previous();
+            return new Expr.UnaryStr(Expr.StrOp.UPPERCASE, primary(), t.line(), t.column());
+        }
+        if (match(TokenType.LOWERCASE)) {
+            Token t = previous();
+            return new Expr.UnaryStr(Expr.StrOp.LOWERCASE, primary(), t.line(), t.column());
+        }
+        if (match(TokenType.SPLIT)) {
+            Token t = previous();
+            Expr target = primary();
+            consume(TokenType.BY, "Expected 'by' in 'split <str> by <delim>'.");
+            Expr delim = primary();
+            return new Expr.Split(target, delim, t.line(), t.column());
+        }
+        if (match(TokenType.JOIN)) {
+            Token t = previous();
+            Expr list = primary();
+            consume(TokenType.WITH, "Expected 'with' in 'join <list> with <delim>'.");
+            Expr delim = primary();
+            return new Expr.Join(list, delim, t.line(), t.column());
+        }
+        if (match(TokenType.CONTAINS)) {
+            Token t = previous();
+            Expr needle = primary();
+            consume(TokenType.IN, "Expected 'in' in 'contains <x> in <y>'.");
+            Expr haystack = primary();
+            return new Expr.Contains(needle, haystack, t.line(), t.column());
+        }
+        if (match(TokenType.LBRACE)) {
+            Token t = previous();
+            consume(TokenType.RBRACE, "Expected '}' for empty map '{}'.");
+            return new Expr.MapLiteral(t.line(), t.column());
+        }
+        if (match(TokenType.LENGTH)) {
+            Token t = previous();
+            consume(TokenType.OF, "Expected 'of' after 'length'.");
+            Expr target = primary();
+            return new Expr.LengthOf(target, t.line(), t.column());
         }
         if (match(TokenType.LBRACKET)) {
             Token t = previous();

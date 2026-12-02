@@ -51,6 +51,44 @@ public class TypeChecker {
                 }
                 checkStmt(r.body());
             }
+            case Stmt.While w -> {
+                Type condType = checkExpr(w.condition());
+                if (condType != Type.BOOLEAN && condType != Type.ANY) {
+                    throw error(w.line(), w.column(), "'while' condition must be a boolean, got " + condType);
+                }
+                checkStmt(w.body());
+            }
+            case Stmt.Break ignored -> {}
+            case Stmt.Continue ignored -> {}
+            case Stmt.Append ap -> {
+                checkExpr(ap.value());
+                Type listType = checkExpr(ap.list());
+                if (listType != Type.LIST && listType != Type.ANY) {
+                    throw error(ap.line(), ap.column(), "'append' requires a list, got " + listType);
+                }
+            }
+            case Stmt.Prepend pr -> {
+                checkExpr(pr.value());
+                Type listType = checkExpr(pr.list());
+                if (listType != Type.LIST && listType != Type.ANY) {
+                    throw error(pr.line(), pr.column(), "'prepend' requires a list, got " + listType);
+                }
+            }
+            case Stmt.Put put -> {
+                checkExpr(put.key());
+                checkExpr(put.value());
+                checkExpr(put.map());
+            }
+            case Stmt.Sort s -> checkExpr(s.list());
+            case Stmt.Reverse r -> checkExpr(r.list());
+            case Stmt.SetItem si -> {
+                Type idxType = checkExpr(si.index());
+                if (!idxType.isNumeric()) {
+                    throw error(si.line(), si.column(), "'set item' index must be a number.");
+                }
+                checkExpr(si.list());
+                checkExpr(si.value());
+            }
             case Stmt.ForEach fe -> {
                 Type iterType = checkExpr(fe.iterable());
                 if (iterType != Type.LIST && iterType != Type.ANY) {
@@ -153,6 +191,33 @@ public class TypeChecker {
                 }
                 yield Type.ANY;
             }
+            case Expr.Logical log -> {
+                checkExpr(log.left());
+                checkExpr(log.right());
+                yield Type.BOOLEAN;
+            }
+            case Expr.Not n -> {
+                checkExpr(n.operand());
+                yield Type.BOOLEAN;
+            }
+            case Expr.GetItem gi -> {
+                checkExpr(gi.index());
+                checkExpr(gi.target());
+                yield Type.ANY;
+            }
+            case Expr.LengthOf lo -> {
+                checkExpr(lo.target());
+                yield Type.INT;
+            }
+            case Expr.MapLiteral ignored -> Type.MAP;
+            case Expr.MapGet mg -> { checkExpr(mg.key()); checkExpr(mg.map()); yield Type.ANY; }
+            case Expr.MapHas mh -> { checkExpr(mh.key()); checkExpr(mh.map()); yield Type.BOOLEAN; }
+            case Expr.Pop p -> { checkExpr(p.list()); yield Type.ANY; }
+            case Expr.Dequeue d -> { checkExpr(d.list()); yield Type.ANY; }
+            case Expr.UnaryStr u -> { checkExpr(u.target()); yield Type.STRING; }
+            case Expr.Split sp -> { checkExpr(sp.target()); checkExpr(sp.delim()); yield Type.LIST; }
+            case Expr.Join j -> { checkExpr(j.list()); checkExpr(j.delim()); yield Type.STRING; }
+            case Expr.Contains c -> { checkExpr(c.needle()); checkExpr(c.haystack()); yield Type.BOOLEAN; }
         };
     }
 

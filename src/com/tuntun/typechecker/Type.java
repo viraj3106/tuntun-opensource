@@ -6,6 +6,7 @@ public enum Type {
     STRING,
     BOOLEAN,
     LIST,
+    MAP,
     ANY;
 
     public boolean isNumeric() {

@@ -1,0 +1,29 @@
+start
+  # 1. Hash Maps
+  set scores to {}
+  put "viraj" as 100 in scores
+  put "tahir" as 95 in scores
+  print get "viraj" from scores
+  print has "tahir" in scores
+
+  # 2. Stack (append + pop) & Queue (append + dequeue) & Linked List (prepend)
+  set stack to [1, 2]
+  append 3 to stack
+  prepend 0 to stack
+  print pop from stack
+  print dequeue from stack
+
+  # 3. Sorting & Reversing
+  set nums to [42, 7, 19, 3]
+  sort nums
+  print nums
+  reverse nums
+  print nums
+
+  # 4. Advanced String Operations
+  set msg to "hello,tuntun,world"
+  set parts to split msg by ","
+  print parts
+  print uppercase join parts with " "
+  print contains "tuntun" in msg
+end

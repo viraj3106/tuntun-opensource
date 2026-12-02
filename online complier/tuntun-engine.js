@@ -18,14 +18,18 @@ const EXAMPLES = {
   }
 end`,
   functions: `start
-  define square(n) {
-    return multiply n by n
+  define fib(n) {
+    if n is less than 2 {
+      return n
+    }
+    return add fib(subtract 1 from n) and fib(subtract 2 from n)
   }
 
-  set numbers to [1, 2, 3, 4, 5]
-  for each item in numbers {
-    print square(item)
-  }
+  print fib(10)
+
+  set scores to {}
+  put "viraj" as 100 in scores
+  print get "viraj" from scores
 end`,
   canvas: `start
   fix a word "Hello Tuntun!" at 180, 180
@@ -37,8 +41,13 @@ end`
 const KEYWORDS = new Set([
   "start", "end", "set", "to", "print", "fix", "a", "word", "at",
   "ask", "into", "add", "and", "subtract", "from", "multiply", "by", "divide",
-  "if", "else", "is", "greater", "less", "equal", "than",
-  "repeat", "times", "for", "each", "in", "define", "return", "true", "false"
+  "remainder", "of", "divided",
+  "if", "else", "is", "greater", "less", "equal", "than", "or", "not",
+  "repeat", "times", "while", "break", "continue", "for", "each", "in",
+  "define", "return", "true", "false",
+  "append", "prepend", "pop", "dequeue", "get", "item", "length",
+  "put", "as", "has", "sort", "reverse",
+  "uppercase", "lowercase", "split", "join", "with", "contains"
 ]);
 
 function tokenize(source) {
@@ -135,6 +144,13 @@ class Parser {
 
   statement() {
     if (this.match("SET")) {
+      if (this.match("ITEM")) {
+        const index = this.expr();
+        this.consume("OF", "Expected 'of' after item index.");
+        const list = this.primary();
+        this.consume("TO", "Expected 'to' before new value.");
+        return { type: "SetItem", index, list, value: this.expr() };
+      }
       const name = this.consumeVar("Expected variable name after 'set'.").lexeme;
       this.consume("TO", "Expected 'to' after variable name.");
       return { type: "Set", name, value: this.expr() };
@@ -179,6 +195,14 @@ class Parser {
       this.consume("{", "Expected '{'.");
       return { type: "Repeat", count, body: this.block() };
     }
+    if (this.match("WHILE")) {
+      const cond = this.expr();
+      this.skipNL();
+      this.consume("{", "Expected '{'.");
+      return { type: "While", cond, body: this.block() };
+    }
+    if (this.match("BREAK")) return { type: "Break" };
+    if (this.match("CONTINUE")) return { type: "Continue" };
     if (this.match("FOR")) {
       this.consume("EACH", "Expected 'each' after 'for'.");
       const varName = this.consumeVar("Expected loop variable.").lexeme;
@@ -204,6 +228,25 @@ class Parser {
       const value = (!this.check("NEWLINE") && !this.check("}")) ? this.expr() : null;
       return { type: "Return", value };
     }
+    if (this.match("APPEND")) {
+      const value = this.expr();
+      this.consume("TO", "Expected 'to'.");
+      return { type: "Append", value, list: this.primary() };
+    }
+    if (this.match("PREPEND")) {
+      const value = this.expr();
+      this.consume("TO", "Expected 'to'.");
+      return { type: "Prepend", value, list: this.primary() };
+    }
+    if (this.match("PUT")) {
+      const key = this.expr();
+      this.consume("AS", "Expected 'as'.");
+      const value = this.expr();
+      this.consume("IN", "Expected 'in'.");
+      return { type: "Put", key, value, map: this.primary() };
+    }
+    if (this.match("SORT")) return { type: "Sort", list: this.primary() };
+    if (this.match("REVERSE")) return { type: "Reverse", list: this.primary() };
     if (this.check("IDENTIFIER") || this.check("A")) {
       return { type: "ExprStmt", expr: this.expr() };
     }
@@ -222,7 +265,26 @@ class Parser {
     return stmts;
   }
 
-  expr() {
+  expr() { return this.logicalOr(); }
+
+  logicalOr() {
+    let left = this.logicalAnd();
+    while (this.match("OR")) {
+      left = { type: "Logical", op: "OR", left, right: this.logicalAnd() };
+    }
+    return left;
+  }
+
+  logicalAnd() {
+    let left = this.comparison();
+    while (this.match("AND")) {
+      left = { type: "Logical", op: "AND", left, right: this.comparison() };
+    }
+    return left;
+  }
+
+  comparison() {
+    if (this.match("NOT")) return { type: "Not", operand: this.comparison() };
     const left = this.arith();
     if (this.match("IS")) {
       let op;
@@ -252,6 +314,13 @@ class Parser {
       const left = this.arith(); this.consume("BY", "Expected 'by'.");
       return { type: "Bin", op: "/", left, right: this.arith() };
     }
+    if (this.match("REMAINDER")) {
+      this.consume("OF", "Expected 'of'.");
+      const left = this.arith();
+      this.consume("DIVIDED", "Expected 'divided'.");
+      this.consume("BY", "Expected 'by'.");
+      return { type: "Bin", op: "%", left, right: this.arith() };
+    }
     return this.primary();
   }
 
@@ -267,6 +336,36 @@ class Parser {
       }
       return { type: "Var", name };
     }
+    if (this.match("GET")) {
+      if (this.match("ITEM")) {
+        const index = this.expr(); this.consume("FROM", "Expected 'from'.");
+        return { type: "GetItem", index, target: this.primary() };
+      }
+      const key = this.expr(); this.consume("FROM", "Expected 'from'.");
+      return { type: "MapGet", key, map: this.primary() };
+    }
+    if (this.match("HAS")) {
+      const key = this.expr(); this.consume("IN", "Expected 'in'.");
+      return { type: "MapHas", key, map: this.primary() };
+    }
+    if (this.match("POP")) { this.consume("FROM", "Expected 'from'."); return { type: "Pop", list: this.primary() }; }
+    if (this.match("DEQUEUE")) { this.consume("FROM", "Expected 'from'."); return { type: "Dequeue", list: this.primary() }; }
+    if (this.match("LENGTH")) { this.consume("OF", "Expected 'of'."); return { type: "LengthOf", target: this.primary() }; }
+    if (this.match("UPPERCASE")) return { type: "UnaryStr", op: "UPPER", target: this.primary() };
+    if (this.match("LOWERCASE")) return { type: "UnaryStr", op: "LOWER", target: this.primary() };
+    if (this.match("SPLIT")) {
+      const target = this.primary(); this.consume("BY", "Expected 'by'.");
+      return { type: "Split", target, delim: this.primary() };
+    }
+    if (this.match("JOIN")) {
+      const list = this.primary(); this.consume("WITH", "Expected 'with'.");
+      return { type: "Join", list, delim: this.primary() };
+    }
+    if (this.match("CONTAINS")) {
+      const needle = this.primary(); this.consume("IN", "Expected 'in'.");
+      return { type: "Contains", needle, haystack: this.primary() };
+    }
+    if (this.match("{")) { this.consume("}", "Expected '}' for empty map."); return { type: "MapLit" }; }
     if (this.match("[")) {
       const elements = [];
       if (!this.check("]")) { do { elements.push(this.expr()); } while (this.match(",")); }
@@ -282,24 +381,41 @@ class Parser {
 }
 
 class ReturnSignal { constructor(value) { this.value = value; } }
+class BreakSignal {}
+class ContinueSignal {}
 
-function executeProgram(stmts, onPrint, onFixWord) {
-  const vars = {};
+function executeProgram(stmts, onPrint, onFixWord, customInputLines = []) {
+  const globals = {};
+  const localScopes = [];
   const funcs = {};
+  let inputIdx = 0;
+
+  function loadVar(name) {
+    if (localScopes.length > 0 && name in localScopes[localScopes.length - 1]) {
+      return localScopes[localScopes.length - 1][name];
+    }
+    if (name in globals) return globals[name];
+    throw new Error(`Runtime Error: Undefined variable '${name}'.`);
+  }
+
+  function storeVar(name, val) {
+    if (localScopes.length > 0) localScopes[localScopes.length - 1][name] = val;
+    else globals[name] = val;
+  }
 
   function evalExpr(e) {
     switch (e.type) {
       case "Lit": return e.value;
-      case "Var":
-        if (!(e.name in vars)) throw new Error(`Runtime Error: Undefined variable '${e.name}'.`);
-        return vars[e.name];
+      case "Var": return loadVar(e.name);
       case "List": return e.elements.map(evalExpr);
+      case "MapLit": return new Map();
       case "Bin": {
         const l = evalExpr(e.left), r = evalExpr(e.right);
         if (e.op === "+") return l + r;
         if (e.op === "-") return l - r;
         if (e.op === "*") return l * r;
         if (e.op === "/") { if (r === 0) throw new Error("Runtime Error: Division by zero."); return l / r; }
+        if (e.op === "%") { if (r === 0) throw new Error("Runtime Error: Division by zero."); return l % r; }
       }
       case "Cmp": {
         const l = evalExpr(e.left), r = evalExpr(e.right);
@@ -307,27 +423,122 @@ function executeProgram(stmts, onPrint, onFixWord) {
         if (e.op === "<") return l < r;
         return l === r;
       }
+      case "Logical": {
+        const l = evalExpr(e.left), r = evalExpr(e.right);
+        return e.op === "AND" ? (l && r) : (l || r);
+      }
+      case "Not": return !evalExpr(e.operand);
+      case "GetItem": {
+        const idx = evalExpr(e.index), target = evalExpr(e.target);
+        return target[idx];
+      }
+      case "MapGet": {
+        const k = evalExpr(e.key), m = evalExpr(e.map);
+        if (!m.has(k)) throw new Error(`Runtime Error: Key not found: ${k}`);
+        return m.get(k);
+      }
+      case "MapHas": return evalExpr(e.map).has(evalExpr(e.key));
+      case "Pop": {
+        const l = evalExpr(e.list);
+        if (l.length === 0) throw new Error("Runtime Error: Cannot pop from empty list.");
+        return l.pop();
+      }
+      case "Dequeue": {
+        const l = evalExpr(e.list);
+        if (l.length === 0) throw new Error("Runtime Error: Cannot dequeue from empty list.");
+        return l.shift();
+      }
+      case "LengthOf": return evalExpr(e.target).length;
+      case "UnaryStr": {
+        const s = String(evalExpr(e.target));
+        return e.op === "UPPER" ? s.toUpperCase() : s.toLowerCase();
+      }
+      case "Split": return String(evalExpr(e.target)).split(String(evalExpr(e.delim)));
+      case "Join": return evalExpr(e.list).join(String(evalExpr(e.delim)));
+      case "Contains": {
+        const needle = evalExpr(e.needle), hay = evalExpr(e.haystack);
+        if (Array.isArray(hay) || typeof hay === "string") return hay.includes(needle);
+        if (hay instanceof Map) return hay.has(needle);
+        return false;
+      }
       case "Call": {
         const fn = funcs[e.name];
         if (!fn) throw new Error(`Runtime Error: Undefined function '${e.name}'.`);
         const args = e.args.map(evalExpr);
-        fn.params.forEach((p, idx) => { vars[p] = args[idx]; });
-        try { runBlock(fn.body); } catch (sig) { if (sig instanceof ReturnSignal) return sig.value; throw sig; }
-        return 0;
+        const frame = {};
+        fn.params.forEach((p, idx) => { frame[p] = args[idx]; });
+        localScopes.push(frame);
+        try {
+          runBlock(fn.body);
+          localScopes.pop();
+          return 0;
+        } catch (sig) {
+          localScopes.pop();
+          if (sig instanceof ReturnSignal) return sig.value;
+          throw sig;
+        }
       }
     }
+  }
+
+  function formatVal(v) {
+    if (Array.isArray(v)) return "[" + v.map(formatVal).join(", ") + "]";
+    return String(v);
   }
 
   function runBlock(list) {
     for (const s of list) {
       switch (s.type) {
-        case "Set": vars[s.name] = evalExpr(s.value); break;
-        case "Print": onPrint(String(evalExpr(s.value))); break;
+        case "Set": storeVar(s.name, evalExpr(s.value)); break;
+        case "SetItem": {
+          const idx = evalExpr(s.index), arr = evalExpr(s.list), val = evalExpr(s.value);
+          arr[idx] = val;
+          break;
+        }
+        case "Print": onPrint(formatVal(evalExpr(s.value))); break;
         case "FixWord": onFixWord(String(evalExpr(s.text)), Number(evalExpr(s.x)), Number(evalExpr(s.y))); break;
-        case "Ask": vars[s.name] = window.prompt(String(evalExpr(s.prompt))) || ""; break;
+        case "Ask": {
+          let val;
+          if (inputIdx < customInputLines.length) {
+            val = customInputLines[inputIdx++];
+          } else {
+            val = window.prompt(String(evalExpr(s.prompt))) || "";
+          }
+          storeVar(s.name, val);
+          break;
+        }
         case "If": if (evalExpr(s.cond)) runBlock(s.thenB); else if (s.elseB) runBlock(s.elseB); break;
-        case "Repeat": { const n = evalExpr(s.count); for (let i = 0; i < n; i++) runBlock(s.body); break; }
-        case "ForEach": { const arr = evalExpr(s.iterable); for (const item of arr) { vars[s.varName] = item; runBlock(s.body); } break; }
+        case "Repeat": {
+          const n = evalExpr(s.count);
+          for (let i = 0; i < n; i++) {
+            try { runBlock(s.body); }
+            catch (sig) { if (sig instanceof BreakSignal) break; if (sig instanceof ContinueSignal) continue; throw sig; }
+          }
+          break;
+        }
+        case "While": {
+          while (evalExpr(s.cond)) {
+            try { runBlock(s.body); }
+            catch (sig) { if (sig instanceof BreakSignal) break; if (sig instanceof ContinueSignal) continue; throw sig; }
+          }
+          break;
+        }
+        case "Break": throw new BreakSignal();
+        case "Continue": throw new ContinueSignal();
+        case "ForEach": {
+          const arr = evalExpr(s.iterable);
+          for (const item of arr) {
+            storeVar(s.varName, item);
+            try { runBlock(s.body); }
+            catch (sig) { if (sig instanceof BreakSignal) break; if (sig instanceof ContinueSignal) continue; throw sig; }
+          }
+          break;
+        }
+        case "Append": evalExpr(s.list).push(evalExpr(s.value)); break;
+        case "Prepend": evalExpr(s.list).unshift(evalExpr(s.value)); break;
+        case "Put": evalExpr(s.map).set(evalExpr(s.key), evalExpr(s.value)); break;
+        case "Sort": evalExpr(s.list).sort((a, b) => (typeof a === "number" && typeof b === "number") ? a - b : String(a).localeCompare(String(b))); break;
+        case "Reverse": evalExpr(s.list).reverse(); break;
         case "Define": funcs[s.name] = s; break;
         case "Return": throw new ReturnSignal(s.value ? evalExpr(s.value) : 0);
         case "ExprStmt": evalExpr(s.expr); break;
@@ -372,9 +583,10 @@ document.querySelectorAll(".tab").forEach((tab) => {
   tab.addEventListener("click", () => {
     document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
     tab.classList.add("active");
-    const isCanvas = tab.dataset.tab === "canvas";
-    consoleOutput.classList.toggle("hidden", isCanvas);
-    document.getElementById("canvasContainer").classList.toggle("hidden", !isCanvas);
+    const target = tab.dataset.tab;
+    consoleOutput.classList.toggle("hidden", target !== "console");
+    document.getElementById("inputContainer").classList.toggle("hidden", target !== "input");
+    document.getElementById("canvasContainer").classList.toggle("hidden", target !== "canvas");
   });
 });
 
@@ -402,6 +614,8 @@ document.getElementById("runBtn").addEventListener("click", () => {
     const tokens = tokenize(editor.value);
     const ast = new Parser(tokens).parseProgram();
     const lines = [];
+    const rawInput = document.getElementById("customInput").value;
+    const customInputLines = rawInput.length > 0 ? rawInput.split("\n") : [];
     executeProgram(
       ast,
       (msg) => lines.push(msg),
@@ -409,7 +623,8 @@ document.getElementById("runBtn").addEventListener("click", () => {
         ctx.font = "bold 18px sans-serif";
         ctx.fillStyle = "#0f172a";
         ctx.fillText(text, x, y);
-      }
+      },
+      customInputLines
     );
     statusBadge.textContent = "Executed OK";
     statusBadge.className = "status-ok";

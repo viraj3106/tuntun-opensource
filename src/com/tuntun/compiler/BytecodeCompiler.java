@@ -3,10 +3,20 @@ package com.tuntun.compiler;
 import com.tuntun.ast.Expr;
 import com.tuntun.ast.Stmt;
 
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
 
 public class BytecodeCompiler {
+    private static class LoopContext {
+        final int continueTarget;
+        final List<Integer> breakJumps = new ArrayList<>();
+        LoopContext(int continueTarget) { this.continueTarget = continueTarget; }
+    }
+
     private final Chunk chunk = new Chunk();
+    private final Deque<LoopContext> loops = new ArrayDeque<>();
     private int repeatCounterId = 0;
 
     public Chunk compile(List<Stmt> statements) {
@@ -66,6 +76,57 @@ public class BytecodeCompiler {
                 chunk.emit(OpCode.JUMP, loopStart);
 
                 chunk.patch(jumpExit, chunk.size());
+            }
+            case Stmt.While w -> {
+                int loopStart = chunk.size();
+                LoopContext ctx = new LoopContext(loopStart);
+                loops.push(ctx);
+                compileExpr(w.condition());
+                int jumpExit = chunk.emit(OpCode.JUMP_IF_FALSE, 0);
+                compileStmt(w.body());
+                chunk.emit(OpCode.JUMP, loopStart);
+                int endIp = chunk.size();
+                chunk.patch(jumpExit, endIp);
+                for (int bj : ctx.breakJumps) chunk.patch(bj, endIp);
+                loops.pop();
+            }
+            case Stmt.Break b -> {
+                if (loops.isEmpty()) throw new RuntimeException("Compile Error: 'break' outside loop.");
+                loops.peek().breakJumps.add(chunk.emit(OpCode.JUMP, 0));
+            }
+            case Stmt.Continue c -> {
+                if (loops.isEmpty()) throw new RuntimeException("Compile Error: 'continue' outside loop.");
+                chunk.emit(OpCode.JUMP, loops.peek().continueTarget);
+            }
+            case Stmt.Append ap -> {
+                compileExpr(ap.list());
+                compileExpr(ap.value());
+                chunk.emit(OpCode.LIST_APPEND);
+            }
+            case Stmt.Prepend pr -> {
+                compileExpr(pr.list());
+                compileExpr(pr.value());
+                chunk.emit(OpCode.LIST_PREPEND);
+            }
+            case Stmt.Put put -> {
+                compileExpr(put.map());
+                compileExpr(put.key());
+                compileExpr(put.value());
+                chunk.emit(OpCode.MAP_PUT);
+            }
+            case Stmt.Sort s -> {
+                compileExpr(s.list());
+                chunk.emit(OpCode.LIST_SORT);
+            }
+            case Stmt.Reverse r -> {
+                compileExpr(r.list());
+                chunk.emit(OpCode.LIST_REVERSE);
+            }
+            case Stmt.SetItem si -> {
+                compileExpr(si.list());
+                compileExpr(si.index());
+                compileExpr(si.value());
+                chunk.emit(OpCode.LIST_SET);
             }
             case Stmt.ForEach fe -> {
                 String listVar = "__list_" + (repeatCounterId);
@@ -151,7 +212,64 @@ public class BytecodeCompiler {
                     case SUBTRACT -> chunk.emit(OpCode.SUB);
                     case MULTIPLY -> chunk.emit(OpCode.MUL);
                     case DIVIDE -> chunk.emit(OpCode.DIV);
+                    case MOD -> chunk.emit(OpCode.MOD);
                 }
+            }
+            case Expr.Logical log -> {
+                compileExpr(log.left());
+                compileExpr(log.right());
+                chunk.emit(log.op() == Expr.LogicalOp.AND ? OpCode.AND : OpCode.OR);
+            }
+            case Expr.Not n -> {
+                compileExpr(n.operand());
+                chunk.emit(OpCode.NOT);
+            }
+            case Expr.GetItem gi -> {
+                compileExpr(gi.target());
+                compileExpr(gi.index());
+                chunk.emit(OpCode.LIST_GET);
+            }
+            case Expr.LengthOf lo -> {
+                compileExpr(lo.target());
+                chunk.emit(OpCode.LEN);
+            }
+            case Expr.MapLiteral ignored -> chunk.emit(OpCode.MAKE_MAP);
+            case Expr.MapGet mg -> {
+                compileExpr(mg.map());
+                compileExpr(mg.key());
+                chunk.emit(OpCode.MAP_GET);
+            }
+            case Expr.MapHas mh -> {
+                compileExpr(mh.map());
+                compileExpr(mh.key());
+                chunk.emit(OpCode.MAP_HAS);
+            }
+            case Expr.Pop p -> {
+                compileExpr(p.list());
+                chunk.emit(OpCode.LIST_POP);
+            }
+            case Expr.Dequeue d -> {
+                compileExpr(d.list());
+                chunk.emit(OpCode.LIST_DEQUEUE);
+            }
+            case Expr.UnaryStr u -> {
+                compileExpr(u.target());
+                chunk.emit(u.op() == Expr.StrOp.UPPERCASE ? OpCode.STR_UPPER : OpCode.STR_LOWER);
+            }
+            case Expr.Split sp -> {
+                compileExpr(sp.target());
+                compileExpr(sp.delim());
+                chunk.emit(OpCode.STR_SPLIT);
+            }
+            case Expr.Join j -> {
+                compileExpr(j.list());
+                compileExpr(j.delim());
+                chunk.emit(OpCode.STR_JOIN);
+            }
+            case Expr.Contains c -> {
+                compileExpr(c.haystack());
+                compileExpr(c.needle());
+                chunk.emit(OpCode.CONTAINS);
             }
             case Expr.Comparison cmp -> {
                 compileExpr(cmp.left());

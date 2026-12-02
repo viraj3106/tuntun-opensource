@@ -1,0 +1,28 @@
+start
+  # 1. Recursive Fibonacci (tests isolated local scope)
+  define fib(n) {
+    if n is less than 2 {
+      return n
+    }
+    return add fib(subtract 1 from n) and fib(subtract 2 from n)
+  }
+  print fib(10)
+
+  # 2. While loop + modulo + break + logical 'and'
+  set num to 1
+  while num is less than 20 {
+    if remainder of num divided by 2 is equal to 0 and num is greater than 5 {
+      print num
+      break
+    }
+    set num to add num and 1
+  }
+
+  # 3. List operations: append, set item, get item, length of
+  set nums to [10, 20, 30]
+  append 40 to nums
+  set item 1 of nums to 99
+  print length of nums
+  print get item 1 from nums
+  print get item 3 from nums
+end

@@ -15,8 +15,27 @@ import java.util.Map;
 public class VirtualMachine {
     private final Deque<Object> stack = new ArrayDeque<>();
     private final Deque<Integer> callStack = new ArrayDeque<>();
+    private final Deque<Map<String, Object>> localScopes = new ArrayDeque<>();
     private final Map<String, Object> globals = new HashMap<>();
     private final CanvasWindow canvas = new CanvasWindow();
+
+    private Object loadVar(String name) {
+        if (!localScopes.isEmpty() && localScopes.peek().containsKey(name)) {
+            return localScopes.peek().get(name);
+        }
+        if (globals.containsKey(name)) {
+            return globals.get(name);
+        }
+        throw new RuntimeException("Runtime Error: Undefined variable '" + name + "'");
+    }
+
+    private void storeVar(String name, Object value) {
+        if (!localScopes.isEmpty()) {
+            localScopes.peek().put(name, value);
+        } else {
+            globals.put(name, value);
+        }
+    }
 
     public void run(Chunk chunk) {
         List<Instruction> code = chunk.instructions();
@@ -26,17 +45,8 @@ public class VirtualMachine {
             Instruction instr = code.get(ip++);
             switch (instr.op()) {
                 case CONST -> stack.push(instr.operand());
-                case LOAD -> {
-                    String name = (String) instr.operand();
-                    if (!globals.containsKey(name)) {
-                        throw new RuntimeException("Runtime Error: Undefined variable '" + name + "'");
-                    }
-                    stack.push(globals.get(name));
-                }
-                case STORE -> {
-                    String name = (String) instr.operand();
-                    globals.put(name, stack.pop());
-                }
+                case LOAD -> stack.push(loadVar((String) instr.operand()));
+                case STORE -> storeVar((String) instr.operand(), stack.pop());
                 case ADD -> {
                     Object right = stack.pop();
                     Object left = stack.pop();
@@ -78,6 +88,23 @@ public class VirtualMachine {
                     } else {
                         stack.push(toDouble(left) / rVal);
                     }
+                }
+                case MOD -> {
+                    int right = ((Number) stack.pop()).intValue();
+                    int left = ((Number) stack.pop()).intValue();
+                    if (right == 0) throw new RuntimeException("Runtime Error: Division by zero.");
+                    stack.push(left % right);
+                }
+                case NOT -> stack.push(!((boolean) stack.pop()));
+                case AND -> {
+                    boolean right = (boolean) stack.pop();
+                    boolean left = (boolean) stack.pop();
+                    stack.push(left && right);
+                }
+                case OR -> {
+                    boolean right = (boolean) stack.pop();
+                    boolean left = (boolean) stack.pop();
+                    stack.push(left || right);
                 }
                 case CMP_GT -> {
                     double right = toDouble(stack.pop());
@@ -128,9 +155,124 @@ public class VirtualMachine {
                 }
                 case LIST_GET -> {
                     int idx = ((Number) stack.pop()).intValue();
+                    Object target = stack.pop();
+                    if (target instanceof List<?> list) {
+                        stack.push(list.get(idx));
+                    } else if (target instanceof String s) {
+                        stack.push(String.valueOf(s.charAt(idx)));
+                    } else {
+                        throw new RuntimeException("Runtime Error: Cannot index " + target);
+                    }
+                }
+                case LIST_SET -> {
+                    Object val = stack.pop();
+                    int idx = ((Number) stack.pop()).intValue();
                     @SuppressWarnings("unchecked")
                     List<Object> list = (List<Object>) stack.pop();
-                    stack.push(list.get(idx));
+                    list.set(idx, val);
+                }
+                case LIST_APPEND -> {
+                    Object val = stack.pop();
+                    @SuppressWarnings("unchecked")
+                    List<Object> list = (List<Object>) stack.pop();
+                    list.add(val);
+                }
+                case LIST_PREPEND -> {
+                    Object val = stack.pop();
+                    @SuppressWarnings("unchecked")
+                    List<Object> list = (List<Object>) stack.pop();
+                    list.add(0, val);
+                }
+                case LIST_POP -> {
+                    @SuppressWarnings("unchecked")
+                    List<Object> list = (List<Object>) stack.pop();
+                    if (list.isEmpty()) throw new RuntimeException("Runtime Error: Cannot pop from empty list.");
+                    stack.push(list.remove(list.size() - 1));
+                }
+                case LIST_DEQUEUE -> {
+                    @SuppressWarnings("unchecked")
+                    List<Object> list = (List<Object>) stack.pop();
+                    if (list.isEmpty()) throw new RuntimeException("Runtime Error: Cannot dequeue from empty list.");
+                    stack.push(list.remove(0));
+                }
+                case LIST_SORT -> {
+                    @SuppressWarnings("unchecked")
+                    List<Object> list = (List<Object>) stack.pop();
+                    list.sort((a, b) -> {
+                        if (a instanceof Number n1 && b instanceof Number n2) {
+                            return Double.compare(n1.doubleValue(), n2.doubleValue());
+                        }
+                        return String.valueOf(a).compareTo(String.valueOf(b));
+                    });
+                }
+                case LIST_REVERSE -> {
+                    @SuppressWarnings("unchecked")
+                    List<Object> list = (List<Object>) stack.pop();
+                    Collections.reverse(list);
+                }
+                case MAKE_MAP -> stack.push(new HashMap<Object, Object>());
+                case MAP_PUT -> {
+                    Object val = stack.pop();
+                    Object key = stack.pop();
+                    @SuppressWarnings("unchecked")
+                    Map<Object, Object> map = (Map<Object, Object>) stack.pop();
+                    map.put(key, val);
+                }
+                case MAP_GET -> {
+                    Object key = stack.pop();
+                    @SuppressWarnings("unchecked")
+                    Map<Object, Object> map = (Map<Object, Object>) stack.pop();
+                    if (!map.containsKey(key)) throw new RuntimeException("Runtime Error: Key not found: " + key);
+                    stack.push(map.get(key));
+                }
+                case MAP_HAS -> {
+                    Object key = stack.pop();
+                    @SuppressWarnings("unchecked")
+                    Map<Object, Object> map = (Map<Object, Object>) stack.pop();
+                    stack.push(map.containsKey(key));
+                }
+                case STR_UPPER -> stack.push(String.valueOf(stack.pop()).toUpperCase());
+                case STR_LOWER -> stack.push(String.valueOf(stack.pop()).toLowerCase());
+                case STR_SPLIT -> {
+                    String delim = String.valueOf(stack.pop());
+                    String str = String.valueOf(stack.pop());
+                    List<Object> parts = new ArrayList<>();
+                    for (String p : str.split(java.util.regex.Pattern.quote(delim), -1)) parts.add(p);
+                    stack.push(parts);
+                }
+                case STR_JOIN -> {
+                    String delim = String.valueOf(stack.pop());
+                    @SuppressWarnings("unchecked")
+                    List<Object> list = (List<Object>) stack.pop();
+                    StringBuilder sb = new StringBuilder();
+                    for (int i = 0; i < list.size(); i++) {
+                        if (i > 0) sb.append(delim);
+                        sb.append(list.get(i));
+                    }
+                    stack.push(sb.toString());
+                }
+                case CONTAINS -> {
+                    Object needle = stack.pop();
+                    Object haystack = stack.pop();
+                    if (haystack instanceof List<?> list) {
+                        stack.push(list.contains(needle));
+                    } else if (haystack instanceof String s) {
+                        stack.push(s.contains(String.valueOf(needle)));
+                    } else if (haystack instanceof Map<?, ?> map) {
+                        stack.push(map.containsKey(needle));
+                    } else {
+                        stack.push(false);
+                    }
+                }
+                case LEN -> {
+                    Object target = stack.pop();
+                    if (target instanceof List<?> list) {
+                        stack.push(list.size());
+                    } else if (target instanceof String s) {
+                        stack.push(s.length());
+                    } else {
+                        throw new RuntimeException("Runtime Error: Cannot get length of " + target);
+                    }
                 }
                 case CALL -> {
                     String fnName = (String) instr.operand();
@@ -138,14 +280,19 @@ public class VirtualMachine {
                     if (fn == null) {
                         throw new RuntimeException("Runtime Error: Undefined function '" + fnName + "'");
                     }
+                    Map<String, Object> frame = new HashMap<>();
                     List<String> params = fn.params();
                     for (int i = params.size() - 1; i >= 0; i--) {
-                        globals.put(params.get(i), stack.pop());
+                        frame.put(params.get(i), stack.pop());
                     }
+                    localScopes.push(frame);
                     callStack.push(ip);
                     ip = fn.entryIp();
                 }
-                case RETURN -> ip = callStack.pop();
+                case RETURN -> {
+                    localScopes.pop();
+                    ip = callStack.pop();
+                }
                 case POP -> stack.pop();
                 case ASK -> {
                     String prompt = String.valueOf(stack.pop());
