@@ -504,6 +504,10 @@ function executeProgram(stmts, onPrint, onFixWord, customInputLines = []) {
           } else {
             val = window.prompt(String(evalExpr(s.prompt))) || "";
           }
+          const trimmed = val.trim();
+          if (trimmed !== "" && !isNaN(Number(trimmed))) {
+            val = Number(trimmed);
+          }
           storeVar(s.name, val);
           break;
         }
