@@ -95,6 +95,26 @@ public class VirtualMachine {
                     if (right == 0) throw new RuntimeException("Runtime Error: Division by zero.");
                     stack.push(left % right);
                 }
+                case POWER -> {
+                    double r = toDouble(stack.pop());
+                    double l = toDouble(stack.pop());
+                    stack.push(Math.pow(l, r));
+                }
+                case MIN -> {
+                    double r = toDouble(stack.pop());
+                    double l = toDouble(stack.pop());
+                    stack.push(Math.min(l, r));
+                }
+                case MAX -> {
+                    double r = toDouble(stack.pop());
+                    double l = toDouble(stack.pop());
+                    stack.push(Math.max(l, r));
+                }
+                case MATH_SQRT -> stack.push(Math.sqrt(toDouble(stack.pop())));
+                case MATH_ABS -> stack.push(Math.abs(toDouble(stack.pop())));
+                case MATH_ROUND -> stack.push((int) Math.round(toDouble(stack.pop())));
+                case MATH_FLOOR -> stack.push((int) Math.floor(toDouble(stack.pop())));
+                case MATH_CEIL -> stack.push((int) Math.ceil(toDouble(stack.pop())));
                 case NOT -> stack.push(!((boolean) stack.pop()));
                 case AND -> {
                     boolean right = (boolean) stack.pop();
@@ -124,6 +144,25 @@ public class VirtualMachine {
                     } else {
                         stack.push(left.equals(right));
                     }
+                }
+                case CMP_NEQ -> {
+                    Object right = stack.pop();
+                    Object left = stack.pop();
+                    if (left instanceof Number && right instanceof Number) {
+                        stack.push(toDouble(left) != toDouble(right));
+                    } else {
+                        stack.push(!left.equals(right));
+                    }
+                }
+                case CMP_GTE -> {
+                    double right = toDouble(stack.pop());
+                    double left = toDouble(stack.pop());
+                    stack.push(left >= right);
+                }
+                case CMP_LTE -> {
+                    double right = toDouble(stack.pop());
+                    double left = toDouble(stack.pop());
+                    stack.push(left <= right);
                 }
                 case JUMP -> ip = (int) instr.operand();
                 case JUMP_IF_FALSE -> {
@@ -233,6 +272,30 @@ public class VirtualMachine {
                 }
                 case STR_UPPER -> stack.push(String.valueOf(stack.pop()).toUpperCase());
                 case STR_LOWER -> stack.push(String.valueOf(stack.pop()).toLowerCase());
+                case STR_TRIM -> stack.push(String.valueOf(stack.pop()).trim());
+                case STR_SUB -> {
+                    int end = ((Number) stack.pop()).intValue();
+                    int start = ((Number) stack.pop()).intValue();
+                    String s = String.valueOf(stack.pop());
+                    stack.push(s.substring(start, end));
+                }
+                case STR_REPLACE -> {
+                    String newStr = String.valueOf(stack.pop());
+                    String oldStr = String.valueOf(stack.pop());
+                    String target = String.valueOf(stack.pop());
+                    stack.push(target.replace(oldStr, newStr));
+                }
+                case FIND -> {
+                    Object needle = stack.pop();
+                    Object haystack = stack.pop();
+                    if (haystack instanceof List<?> list) {
+                        stack.push(list.indexOf(needle));
+                    } else if (haystack instanceof String s) {
+                        stack.push(s.indexOf(String.valueOf(needle)));
+                    } else {
+                        stack.push(-1);
+                    }
+                }
                 case STR_SPLIT -> {
                     String delim = String.valueOf(stack.pop());
                     String str = String.valueOf(stack.pop());
@@ -299,7 +362,28 @@ public class VirtualMachine {
                     System.out.print(prompt + " ");
                     java.util.Scanner scanner = new java.util.Scanner(System.in);
                     String input = scanner.hasNextLine() ? scanner.nextLine() : "";
-                    globals.put((String) instr.operand(), input);
+                    String[] parts = ((String) instr.operand()).split(":", 2);
+                    String varName = parts[0];
+                    String targetType = parts.length > 1 ? parts[1] : "string";
+                    Object val = switch (targetType) {
+                        case "integer" -> Integer.parseInt(input.trim());
+                        case "decimal" -> Double.parseDouble(input.trim());
+                        default -> input;
+                    };
+                    storeVar(varName, val);
+                }
+                case CONVERT -> {
+                    String[] parts = ((String) instr.operand()).split(":", 2);
+                    String varName = parts[0];
+                    String targetType = parts[1];
+                    Object cur = loadVar(varName);
+                    Object converted = switch (targetType) {
+                        case "integer" -> (cur instanceof Number n) ? n.intValue() : Integer.parseInt(String.valueOf(cur).trim());
+                        case "decimal" -> (cur instanceof Number n) ? n.doubleValue() : Double.parseDouble(String.valueOf(cur).trim());
+                        case "boolean" -> Boolean.parseBoolean(String.valueOf(cur).trim());
+                        default -> String.valueOf(cur);
+                    };
+                    storeVar(varName, converted);
                 }
                 case READ_FILE -> {
                     String path = String.valueOf(stack.pop());

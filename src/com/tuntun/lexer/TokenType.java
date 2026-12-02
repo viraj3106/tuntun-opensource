@@ -30,6 +30,19 @@ public enum TokenType {
     REMAINDER,
     OF,
     DIVIDED,
+    POWER,
+    SQUARE,
+    ROOT,
+    ABSOLUTE,
+    ROUND,
+    FLOOR,
+    CEILING,
+    MINIMUM,
+    MAXIMUM,
+    TRIM,
+    SUBSTRING,
+    REPLACE,
+    FIND,
 
     // Control flow
     IF,
@@ -69,6 +82,11 @@ public enum TokenType {
     JOIN,
     WITH,
     CONTAINS,
+    CONVERT,
+    INTEGER,
+    DECIMAL,
+    TEXT,
+    TYPE,
 
     // Functions
     DEFINE,

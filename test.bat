@@ -2,7 +2,7 @@
 echo Running Tuntun Automated Test Suite...
 set FAILED=0
 
-for %%f in (examples\hello.tun examples\stress_test.tun examples\real_world.tun examples\algorithms.tun examples\data_structures.tun) do (
+for %%f in (examples\hello.tun examples\stress_test.tun examples\real_world.tun examples\algorithms.tun examples\data_structures.tun examples\stdlib_test.tun) do (
     echo [TEST] %%f
     java -jar tuntun.jar check "%%f"
     if %errorlevel% neq 0 set FAILED=1

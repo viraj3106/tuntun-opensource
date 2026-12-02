@@ -48,6 +48,7 @@ public class Parser {
         if (match(TokenType.DEFINE)) return defineStatement();
         if (match(TokenType.RETURN)) return returnStatement();
         if (match(TokenType.ASK)) return askStatement();
+        if (match(TokenType.CONVERT)) return convertStatement();
         if (match(TokenType.READ)) return readFileStatement();
         if (match(TokenType.WRITE)) return writeFileStatement();
         if (match(TokenType.APPEND)) return appendStatement();
@@ -67,7 +68,7 @@ public class Parser {
     }
 
     private Token consumeVarName(String message) {
-        if (check(TokenType.IDENTIFIER) || check(TokenType.A)) {
+        if (check(TokenType.IDENTIFIER) || check(TokenType.A) || check(TokenType.ITEM) || check(TokenType.SQUARE)) {
             return advance();
         }
         throw error(peek(), message);
@@ -123,8 +124,13 @@ public class Parser {
         Stmt.Block elseBranch = null;
         if (match(TokenType.ELSE)) {
             skipNewlines();
-            consume(TokenType.LBRACE, "Expected '{' after 'else'.");
-            elseBranch = block();
+            if (match(TokenType.IF)) {
+                Stmt elif = ifStatement();
+                elseBranch = new Stmt.Block(List.of(elif));
+            } else {
+                consume(TokenType.LBRACE, "Expected '{' after 'else'.");
+                elseBranch = block();
+            }
         }
         return new Stmt.If(condition, thenBranch, elseBranch, ifTok.line(), ifTok.column());
     }
@@ -214,10 +220,28 @@ public class Parser {
 
     private Stmt askStatement() {
         Token tok = previous();
+        String targetType = "string";
+        if (match(TokenType.INTEGER)) targetType = "integer";
+        else if (match(TokenType.DECIMAL)) targetType = "decimal";
+        else if (match(TokenType.TEXT)) targetType = "string";
         Expr prompt = expression();
         consume(TokenType.INTO, "Expected 'into' after ask prompt.");
         Token varName = consumeVarName("Expected variable name after 'into'.");
-        return new Stmt.Ask(prompt, varName.lexeme(), tok.line(), tok.column());
+        return new Stmt.Ask(prompt, varName.lexeme(), targetType, tok.line(), tok.column());
+    }
+
+    private Stmt convertStatement() {
+        Token tok = previous();
+        Token varName = consumeVarName("Expected variable name after 'convert'.");
+        consume(TokenType.TO, "Expected 'to' after variable name.");
+        String targetType;
+        if (match(TokenType.INTEGER)) targetType = "integer";
+        else if (match(TokenType.DECIMAL)) targetType = "decimal";
+        else if (match(TokenType.TEXT)) targetType = "string";
+        else if (check(TokenType.IDENTIFIER) && peek().lexeme().equals("string")) { advance(); targetType = "string"; }
+        else if (check(TokenType.IDENTIFIER) && peek().lexeme().equals("boolean")) { advance(); targetType = "boolean"; }
+        else throw error(peek(), "Expected target type (integer, decimal, string, boolean).");
+        return new Stmt.Convert(varName.lexeme(), targetType, tok.line(), tok.column());
     }
 
     private Stmt readFileStatement() {
@@ -282,17 +306,33 @@ public class Parser {
         if (match(TokenType.IS)) {
             Token isTok = previous();
             Expr.CompareOp op;
-            if (match(TokenType.GREATER)) {
+            if (match(TokenType.NOT)) {
+                consume(TokenType.EQUAL, "Expected 'equal' after 'is not'.");
+                consume(TokenType.TO, "Expected 'to' after 'equal'.");
+                op = Expr.CompareOp.NOT_EQUAL;
+            } else if (match(TokenType.GREATER)) {
                 consume(TokenType.THAN, "Expected 'than' after 'greater'.");
-                op = Expr.CompareOp.GREATER;
+                if (match(TokenType.OR)) {
+                    consume(TokenType.EQUAL, "Expected 'equal' after 'or'.");
+                    consume(TokenType.TO, "Expected 'to' after 'equal'.");
+                    op = Expr.CompareOp.GREATER_EQUAL;
+                } else {
+                    op = Expr.CompareOp.GREATER;
+                }
             } else if (match(TokenType.LESS)) {
                 consume(TokenType.THAN, "Expected 'than' after 'less'.");
-                op = Expr.CompareOp.LESS;
+                if (match(TokenType.OR)) {
+                    consume(TokenType.EQUAL, "Expected 'equal' after 'or'.");
+                    consume(TokenType.TO, "Expected 'to' after 'equal'.");
+                    op = Expr.CompareOp.LESS_EQUAL;
+                } else {
+                    op = Expr.CompareOp.LESS;
+                }
             } else if (match(TokenType.EQUAL)) {
                 consume(TokenType.TO, "Expected 'to' after 'equal'.");
                 op = Expr.CompareOp.EQUAL;
             } else {
-                throw error(peek(), "Expected 'greater than', 'less than', or 'equal to' after 'is'.");
+                throw error(peek(), "Expected comparison after 'is'.");
             }
             Expr right = arithmetic();
             return new Expr.Comparison(op, left, right, isTok.line(), isTok.column());
@@ -339,6 +379,54 @@ public class Parser {
             Expr right = arithmetic();
             return new Expr.Binary(Expr.BinaryOp.MOD, left, right, op.line(), op.column());
         }
+        if (match(TokenType.POWER)) {
+            Token op = previous();
+            Expr left = arithmetic();
+            consume(TokenType.TO, "Expected 'to' in 'power <x> to <y>'.");
+            Expr right = arithmetic();
+            return new Expr.Binary(Expr.BinaryOp.POWER, left, right, op.line(), op.column());
+        }
+        if (match(TokenType.MINIMUM)) {
+            Token op = previous();
+            consume(TokenType.OF, "Expected 'of' after 'minimum'.");
+            Expr left = arithmetic();
+            consume(TokenType.AND, "Expected 'and' in 'minimum of <x> and <y>'.");
+            Expr right = arithmetic();
+            return new Expr.Binary(Expr.BinaryOp.MIN, left, right, op.line(), op.column());
+        }
+        if (match(TokenType.MAXIMUM)) {
+            Token op = previous();
+            consume(TokenType.OF, "Expected 'of' after 'maximum'.");
+            Expr left = arithmetic();
+            consume(TokenType.AND, "Expected 'and' in 'maximum of <x> and <y>'.");
+            Expr right = arithmetic();
+            return new Expr.Binary(Expr.BinaryOp.MAX, left, right, op.line(), op.column());
+        }
+        if (check(TokenType.SQUARE) && current + 1 < tokens.size() && tokens.get(current + 1).type() == TokenType.ROOT) {
+            Token op = advance();
+            advance(); // root
+            consume(TokenType.OF, "Expected 'of' after 'square root'.");
+            return new Expr.UnaryMath(Expr.MathOp.SQRT, primary(), op.line(), op.column());
+        }
+        if (match(TokenType.ABSOLUTE)) {
+            Token op = previous();
+            consume(TokenType.OF, "Expected 'of' after 'absolute'.");
+            return new Expr.UnaryMath(Expr.MathOp.ABS, primary(), op.line(), op.column());
+        }
+        if (match(TokenType.ROUND)) {
+            Token op = previous();
+            return new Expr.UnaryMath(Expr.MathOp.ROUND, primary(), op.line(), op.column());
+        }
+        if (match(TokenType.FLOOR)) {
+            Token op = previous();
+            consume(TokenType.OF, "Expected 'of' after 'floor'.");
+            return new Expr.UnaryMath(Expr.MathOp.FLOOR, primary(), op.line(), op.column());
+        }
+        if (match(TokenType.CEILING)) {
+            Token op = previous();
+            consume(TokenType.OF, "Expected 'of' after 'ceiling'.");
+            return new Expr.UnaryMath(Expr.MathOp.CEIL, primary(), op.line(), op.column());
+        }
         return primary();
     }
 
@@ -347,7 +435,7 @@ public class Parser {
             Token t = previous();
             return new Expr.Literal(t.literal(), t.line(), t.column());
         }
-        if (match(TokenType.IDENTIFIER, TokenType.A)) {
+        if (match(TokenType.IDENTIFIER, TokenType.A, TokenType.ITEM, TokenType.SQUARE)) {
             Token t = previous();
             if (match(TokenType.LPAREN)) {
                 List<Expr> args = new ArrayList<>();
@@ -398,6 +486,36 @@ public class Parser {
         if (match(TokenType.LOWERCASE)) {
             Token t = previous();
             return new Expr.UnaryStr(Expr.StrOp.LOWERCASE, primary(), t.line(), t.column());
+        }
+        if (match(TokenType.TRIM)) {
+            Token t = previous();
+            return new Expr.UnaryStr(Expr.StrOp.TRIM, primary(), t.line(), t.column());
+        }
+        if (match(TokenType.SUBSTRING)) {
+            Token t = previous();
+            consume(TokenType.OF, "Expected 'of' after 'substring'.");
+            Expr target = primary();
+            consume(TokenType.FROM, "Expected 'from' in 'substring of <str> from <a> to <b>'.");
+            Expr start = arithmetic();
+            consume(TokenType.TO, "Expected 'to' in 'substring of <str> from <a> to <b>'.");
+            Expr end = arithmetic();
+            return new Expr.Substring(target, start, end, t.line(), t.column());
+        }
+        if (match(TokenType.REPLACE)) {
+            Token t = previous();
+            Expr oldStr = primary();
+            consume(TokenType.WITH, "Expected 'with' in 'replace <old> with <new> in <str>'.");
+            Expr newStr = primary();
+            consume(TokenType.IN, "Expected 'in' in 'replace <old> with <new> in <str>'.");
+            Expr target = primary();
+            return new Expr.Replace(oldStr, newStr, target, t.line(), t.column());
+        }
+        if (match(TokenType.FIND)) {
+            Token t = previous();
+            Expr needle = primary();
+            consume(TokenType.IN, "Expected 'in' in 'find <x> in <y>'.");
+            Expr haystack = primary();
+            return new Expr.Find(needle, haystack, t.line(), t.column());
         }
         if (match(TokenType.SPLIT)) {
             Token t = previous();

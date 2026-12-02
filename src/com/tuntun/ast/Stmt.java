@@ -16,6 +16,7 @@ public sealed interface Stmt permits
     Stmt.Return,
     Stmt.ExprStmt,
     Stmt.Ask,
+    Stmt.Convert,
     Stmt.ReadFile,
     Stmt.WriteFile,
     Stmt.Append,
@@ -50,7 +51,9 @@ public sealed interface Stmt permits
 
     record ExprStmt(Expr expr, int line, int column) implements Stmt {}
 
-    record Ask(Expr prompt, String varName, int line, int column) implements Stmt {}
+    record Ask(Expr prompt, String varName, String targetType, int line, int column) implements Stmt {}
+
+    record Convert(String varName, String targetType, int line, int column) implements Stmt {}
 
     record ReadFile(Expr path, String varName, int line, int column) implements Stmt {}
 

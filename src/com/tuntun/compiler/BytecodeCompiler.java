@@ -181,7 +181,10 @@ public class BytecodeCompiler {
             }
             case Stmt.Ask a -> {
                 compileExpr(a.prompt());
-                chunk.emit(OpCode.ASK, a.varName());
+                chunk.emit(OpCode.ASK, a.varName() + ":" + a.targetType());
+            }
+            case Stmt.Convert c -> {
+                chunk.emit(OpCode.CONVERT, c.varName() + ":" + c.targetType());
             }
             case Stmt.ReadFile rf -> {
                 compileExpr(rf.path());
@@ -213,6 +216,9 @@ public class BytecodeCompiler {
                     case MULTIPLY -> chunk.emit(OpCode.MUL);
                     case DIVIDE -> chunk.emit(OpCode.DIV);
                     case MOD -> chunk.emit(OpCode.MOD);
+                    case POWER -> chunk.emit(OpCode.POWER);
+                    case MIN -> chunk.emit(OpCode.MIN);
+                    case MAX -> chunk.emit(OpCode.MAX);
                 }
             }
             case Expr.Logical log -> {
@@ -254,7 +260,38 @@ public class BytecodeCompiler {
             }
             case Expr.UnaryStr u -> {
                 compileExpr(u.target());
-                chunk.emit(u.op() == Expr.StrOp.UPPERCASE ? OpCode.STR_UPPER : OpCode.STR_LOWER);
+                chunk.emit(switch (u.op()) {
+                    case UPPERCASE -> OpCode.STR_UPPER;
+                    case LOWERCASE -> OpCode.STR_LOWER;
+                    case TRIM -> OpCode.STR_TRIM;
+                });
+            }
+            case Expr.UnaryMath m -> {
+                compileExpr(m.target());
+                chunk.emit(switch (m.op()) {
+                    case SQRT -> OpCode.MATH_SQRT;
+                    case ABS -> OpCode.MATH_ABS;
+                    case ROUND -> OpCode.MATH_ROUND;
+                    case FLOOR -> OpCode.MATH_FLOOR;
+                    case CEIL -> OpCode.MATH_CEIL;
+                });
+            }
+            case Expr.Substring s -> {
+                compileExpr(s.target());
+                compileExpr(s.start());
+                compileExpr(s.end());
+                chunk.emit(OpCode.STR_SUB);
+            }
+            case Expr.Replace r -> {
+                compileExpr(r.target());
+                compileExpr(r.oldStr());
+                compileExpr(r.newStr());
+                chunk.emit(OpCode.STR_REPLACE);
+            }
+            case Expr.Find f -> {
+                compileExpr(f.haystack());
+                compileExpr(f.needle());
+                chunk.emit(OpCode.FIND);
             }
             case Expr.Split sp -> {
                 compileExpr(sp.target());
@@ -278,6 +315,9 @@ public class BytecodeCompiler {
                     case GREATER -> chunk.emit(OpCode.CMP_GT);
                     case LESS -> chunk.emit(OpCode.CMP_LT);
                     case EQUAL -> chunk.emit(OpCode.CMP_EQ);
+                    case NOT_EQUAL -> chunk.emit(OpCode.CMP_NEQ);
+                    case GREATER_EQUAL -> chunk.emit(OpCode.CMP_GTE);
+                    case LESS_EQUAL -> chunk.emit(OpCode.CMP_LTE);
                 }
             }
             case Expr.ListLiteral list -> {

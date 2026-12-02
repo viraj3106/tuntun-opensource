@@ -33,6 +33,19 @@ public class Lexer {
         KEYWORDS.put("remainder", TokenType.REMAINDER);
         KEYWORDS.put("of", TokenType.OF);
         KEYWORDS.put("divided", TokenType.DIVIDED);
+        KEYWORDS.put("power", TokenType.POWER);
+        KEYWORDS.put("square", TokenType.SQUARE);
+        KEYWORDS.put("root", TokenType.ROOT);
+        KEYWORDS.put("absolute", TokenType.ABSOLUTE);
+        KEYWORDS.put("round", TokenType.ROUND);
+        KEYWORDS.put("floor", TokenType.FLOOR);
+        KEYWORDS.put("ceiling", TokenType.CEILING);
+        KEYWORDS.put("minimum", TokenType.MINIMUM);
+        KEYWORDS.put("maximum", TokenType.MAXIMUM);
+        KEYWORDS.put("trim", TokenType.TRIM);
+        KEYWORDS.put("substring", TokenType.SUBSTRING);
+        KEYWORDS.put("replace", TokenType.REPLACE);
+        KEYWORDS.put("find", TokenType.FIND);
         KEYWORDS.put("if", TokenType.IF);
         KEYWORDS.put("else", TokenType.ELSE);
         KEYWORDS.put("is", TokenType.IS);
@@ -68,6 +81,11 @@ public class Lexer {
         KEYWORDS.put("join", TokenType.JOIN);
         KEYWORDS.put("with", TokenType.WITH);
         KEYWORDS.put("contains", TokenType.CONTAINS);
+        KEYWORDS.put("convert", TokenType.CONVERT);
+        KEYWORDS.put("integer", TokenType.INTEGER);
+        KEYWORDS.put("decimal", TokenType.DECIMAL);
+        KEYWORDS.put("text", TokenType.TEXT);
+        KEYWORDS.put("type", TokenType.TYPE);
         KEYWORDS.put("define", TokenType.DEFINE);
         KEYWORDS.put("return", TokenType.RETURN);
         KEYWORDS.put("true", TokenType.BOOLEAN);
@@ -121,6 +139,13 @@ public class Lexer {
                 }
             }
             case '"' -> scanString();
+            case '-' -> {
+                if (isDigit(peek())) {
+                    scanNumber();
+                } else {
+                    throw error("Unexpected character '-'");
+                }
+            }
             default -> {
                 if (isDigit(c)) {
                     scanNumber();

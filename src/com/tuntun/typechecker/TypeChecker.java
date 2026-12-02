@@ -111,7 +111,21 @@ public class TypeChecker {
             case Stmt.ExprStmt es -> checkExpr(es.expr());
             case Stmt.Ask a -> {
                 checkExpr(a.prompt());
-                variables.put(a.varName(), Type.STRING);
+                Type t = switch (a.targetType()) {
+                    case "integer" -> Type.INT;
+                    case "decimal" -> Type.FLOAT;
+                    default -> Type.STRING;
+                };
+                variables.put(a.varName(), t);
+            }
+            case Stmt.Convert c -> {
+                Type t = switch (c.targetType()) {
+                    case "integer" -> Type.INT;
+                    case "decimal" -> Type.FLOAT;
+                    case "boolean" -> Type.BOOLEAN;
+                    default -> Type.STRING;
+                };
+                variables.put(c.varName(), t);
             }
             case Stmt.ReadFile rf -> {
                 Type pathType = checkExpr(rf.path());
@@ -215,6 +229,10 @@ public class TypeChecker {
             case Expr.Pop p -> { checkExpr(p.list()); yield Type.ANY; }
             case Expr.Dequeue d -> { checkExpr(d.list()); yield Type.ANY; }
             case Expr.UnaryStr u -> { checkExpr(u.target()); yield Type.STRING; }
+            case Expr.UnaryMath m -> { checkExpr(m.target()); yield Type.FLOAT; }
+            case Expr.Substring s -> { checkExpr(s.target()); checkExpr(s.start()); checkExpr(s.end()); yield Type.STRING; }
+            case Expr.Replace r -> { checkExpr(r.oldStr()); checkExpr(r.newStr()); checkExpr(r.target()); yield Type.STRING; }
+            case Expr.Find f -> { checkExpr(f.needle()); checkExpr(f.haystack()); yield Type.INT; }
             case Expr.Split sp -> { checkExpr(sp.target()); checkExpr(sp.delim()); yield Type.LIST; }
             case Expr.Join j -> { checkExpr(j.list()); checkExpr(j.delim()); yield Type.STRING; }
             case Expr.Contains c -> { checkExpr(c.needle()); checkExpr(c.haystack()); yield Type.BOOLEAN; }

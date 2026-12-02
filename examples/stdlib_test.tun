@@ -1,0 +1,33 @@
+start
+  # Phase 1: else if, >=, <=, !=
+  set score to 85
+  if score is greater than or equal to 90 {
+    print "Grade A"
+  } else if score is greater than or equal to 80 and score is not equal to 100 {
+    print "Grade B"
+  } else {
+    print "Other"
+  }
+
+  # Phase 2: convert
+  set raw to "12"
+  convert raw to integer
+  print add raw and 12
+
+  # Phase 3: Math & String Stdlib
+  print power 2 to 5
+  print square root of 16
+  print absolute of -42
+  print round 3.6
+  print floor of 3.9
+  print ceiling of 3.1
+  print minimum of 10 and 20
+  print maximum of 10 and 20
+
+  set s to "  hello tuntun  "
+  set trimmed to trim s
+  print trimmed
+  print substring of trimmed from 0 to 5
+  print replace "tuntun" with "world" in trimmed
+  print find "tuntun" in trimmed
+end

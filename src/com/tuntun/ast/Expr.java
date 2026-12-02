@@ -18,6 +18,10 @@ public sealed interface Expr permits
     Expr.Dequeue,
     Expr.LengthOf,
     Expr.UnaryStr,
+    Expr.UnaryMath,
+    Expr.Substring,
+    Expr.Replace,
+    Expr.Find,
     Expr.Split,
     Expr.Join,
     Expr.Contains,
@@ -28,13 +32,13 @@ public sealed interface Expr permits
     record Variable(String name, int line, int column) implements Expr {}
 
     enum BinaryOp {
-        ADD, SUBTRACT, MULTIPLY, DIVIDE, MOD
+        ADD, SUBTRACT, MULTIPLY, DIVIDE, MOD, POWER, MIN, MAX
     }
 
     record Binary(BinaryOp op, Expr left, Expr right, int line, int column) implements Expr {}
 
     enum CompareOp {
-        GREATER, LESS, EQUAL
+        GREATER, LESS, EQUAL, NOT_EQUAL, GREATER_EQUAL, LESS_EQUAL
     }
 
     record Comparison(CompareOp op, Expr left, Expr right, int line, int column) implements Expr {}
@@ -63,9 +67,19 @@ public sealed interface Expr permits
 
     record LengthOf(Expr target, int line, int column) implements Expr {}
 
-    enum StrOp { UPPERCASE, LOWERCASE }
+    enum StrOp { UPPERCASE, LOWERCASE, TRIM }
 
     record UnaryStr(StrOp op, Expr target, int line, int column) implements Expr {}
+
+    enum MathOp { SQRT, ABS, ROUND, FLOOR, CEIL }
+
+    record UnaryMath(MathOp op, Expr target, int line, int column) implements Expr {}
+
+    record Substring(Expr target, Expr start, Expr end, int line, int column) implements Expr {}
+
+    record Replace(Expr oldStr, Expr newStr, Expr target, int line, int column) implements Expr {}
+
+    record Find(Expr needle, Expr haystack, int line, int column) implements Expr {}
 
     record Split(Expr target, Expr delim, int line, int column) implements Expr {}
 
