@@ -1,0 +1,10 @@
+{
+  "iconDefinitions": {
+    "tuntun": {
+      "iconPath": "./tuntun-icon.svg"
+    }
+  },
+  "fileExtensions": {
+    "tun": "tuntun"
+  }
+}

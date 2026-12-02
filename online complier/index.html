@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tuntun Online Compiler</title>
+  <link rel="icon" type="image/svg+xml" href="../vscode-tuntun/icons/tuntun-icon.svg" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="../vscode-tuntun/icons/tuntun-icon.svg" alt="Tuntun Logo" width="26" height="26" />
+      <span class="title">Tuntun</span>
+      <span class="badge">Online Compiler</span>
+    </div>
+    <div class="actions">
+      <select id="examples" aria-label="Load Example">
+        <option value="hello">Example: Hello World</option>
+        <option value="functions">Example: Functions &amp; Lists</option>
+        <option value="canvas">Example: Canvas (fix a word)</option>
+      </select>
+      <button id="checkBtn" class="btn btn-secondary">Check</button>
+      <button id="runBtn" class="btn btn-primary">▶ Run</button>
+      <button id="clearBtn" class="btn btn-ghost">Clear</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="pane editor-pane">
+      <div class="pane-header">
+        <span>main.tun</span>
+        <span class="hint">Lowercase keywords • start ... end</span>
+      </div>
+      <div class="editor-wrapper">
+        <div id="lineNumbers" class="line-numbers">1</div>
+        <textarea id="codeEditor" spellcheck="false"></textarea>
+      </div>
+    </section>
+
+    <section class="pane output-pane">
+      <div class="pane-header">
+        <div class="tabs">
+          <button class="tab active" data-tab="console">Console Output</button>
+          <button class="tab" data-tab="canvas">Canvas</button>
+        </div>
+        <span id="statusBadge" class="status-idle">Ready</span>
+      </div>
+      <pre id="consoleOutput" class="console-output"></pre>
+      <div id="canvasContainer" class="canvas-container hidden">
+        <canvas id="tuntunCanvas" width="600" height="400"></canvas>
+      </div>
+    </section>
+  </main>
+
+  <script src="tuntun-engine.js"></script>
+</body>
+</html>

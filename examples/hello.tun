@@ -1,0 +1,20 @@
+start
+  # Math & variables
+  set x to add 5 and 6
+  print x
+
+  set y to subtract 3 from 10
+  print y
+
+  # Conditionals
+  if x is greater than 10 {
+    print "x is greater than 10"
+  } else {
+    print "x is 10 or less"
+  }
+
+  # Loops
+  repeat 3 times {
+    print "Hello from Tuntun!"
+  }
+En

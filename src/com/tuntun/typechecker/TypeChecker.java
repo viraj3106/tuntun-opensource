@@ -1,0 +1,162 @@
+package com.tuntun.typechecker;
+
+import com.tuntun.ast.Expr;
+import com.tuntun.ast.Stmt;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+public class TypeChecker {
+    private final Map<String, Type> variables = new HashMap<>();
+
+    public void check(List<Stmt> statements) {
+        for (Stmt stmt : statements) {
+            checkStmt(stmt);
+        }
+    }
+
+    private void checkStmt(Stmt stmt) {
+        switch (stmt) {
+            case Stmt.Set s -> {
+                Type valType = checkExpr(s.value());
+                variables.put(s.name(), valType);
+            }
+            case Stmt.Print p -> checkExpr(p.value());
+            case Stmt.FixWord f -> {
+                Type textType = checkExpr(f.text());
+                if (textType != Type.STRING) {
+                    throw error(f.line(), f.column(), "'fix a word' expects a text string, got " + textType);
+                }
+                Type xType = checkExpr(f.x());
+                Type yType = checkExpr(f.y());
+                if (!xType.isNumeric() || !yType.isNumeric()) {
+                    throw error(f.line(), f.column(), "'fix a word' coordinates must be numbers.");
+                }
+            }
+            case Stmt.If i -> {
+                Type condType = checkExpr(i.condition());
+                if (condType != Type.BOOLEAN) {
+                    throw error(i.line(), i.column(), "'if' condition must be a boolean, got " + condType);
+                }
+                checkStmt(i.thenBranch());
+                if (i.elseBranch() != null) {
+                    checkStmt(i.elseBranch());
+                }
+            }
+            case Stmt.Repeat r -> {
+                Type countType = checkExpr(r.count());
+                if (countType != Type.INT && countType != Type.ANY) {
+                    throw error(r.line(), r.column(), "'repeat' count must be an integer, got " + countType);
+                }
+                checkStmt(r.body());
+            }
+            case Stmt.ForEach fe -> {
+                Type iterType = checkExpr(fe.iterable());
+                if (iterType != Type.LIST && iterType != Type.ANY) {
+                    throw error(fe.line(), fe.column(), "'for each' requires a list, got " + iterType);
+                }
+                variables.put(fe.varName(), Type.ANY);
+                checkStmt(fe.body());
+            }
+            case Stmt.Define d -> {
+                for (String param : d.params()) {
+                    variables.put(param, Type.ANY);
+                }
+                checkStmt(d.body());
+            }
+            case Stmt.Return ret -> {
+                if (ret.value() != null) {
+                    checkExpr(ret.value());
+                }
+            }
+            case Stmt.ExprStmt es -> checkExpr(es.expr());
+            case Stmt.Ask a -> {
+                checkExpr(a.prompt());
+                variables.put(a.varName(), Type.STRING);
+            }
+            case Stmt.ReadFile rf -> {
+                Type pathType = checkExpr(rf.path());
+                if (pathType != Type.STRING && pathType != Type.ANY) {
+                    throw error(rf.line(), rf.column(), "'read file' expects a string path.");
+                }
+                variables.put(rf.varName(), Type.STRING);
+            }
+            case Stmt.WriteFile wf -> {
+                checkExpr(wf.content());
+                Type pathType = checkExpr(wf.path());
+                if (pathType != Type.STRING && pathType != Type.ANY) {
+                    throw error(wf.line(), wf.column(), "'write ... to file' expects a string path.");
+                }
+            }
+            case Stmt.Block b -> {
+                for (Stmt inner : b.statements()) {
+                    checkStmt(inner);
+                }
+            }
+        }
+    }
+
+    private Type checkExpr(Expr expr) {
+        return switch (expr) {
+            case Expr.Literal lit -> {
+                if (lit.value() instanceof Integer) yield Type.INT;
+                if (lit.value() instanceof Double) yield Type.FLOAT;
+                if (lit.value() instanceof String) yield Type.STRING;
+                if (lit.value() instanceof Boolean) yield Type.BOOLEAN;
+                throw error(lit.line(), lit.column(), "Unknown literal type.");
+            }
+            case Expr.Variable var -> {
+                Type t = variables.get(var.name());
+                if (t == null) {
+                    throw error(var.line(), var.column(), "Undefined variable '" + var.name() + "'.");
+                }
+                yield t;
+            }
+            case Expr.Binary bin -> {
+                Type left = checkExpr(bin.left());
+                Type right = checkExpr(bin.right());
+                if (bin.op() == Expr.BinaryOp.ADD && left == Type.STRING && right == Type.STRING) {
+                    yield Type.STRING;
+                }
+                if (!left.isNumeric() || !right.isNumeric()) {
+                    throw error(bin.line(), bin.column(),
+                        "Arithmetic operation requires numbers, got " + left + " and " + right);
+                }
+                yield (left == Type.FLOAT || right == Type.FLOAT) ? Type.FLOAT : Type.INT;
+            }
+            case Expr.Comparison cmp -> {
+                Type left = checkExpr(cmp.left());
+                Type right = checkExpr(cmp.right());
+                if (cmp.op() == Expr.CompareOp.EQUAL) {
+                    if (left != right && !(left.isNumeric() && right.isNumeric())) {
+                        throw error(cmp.line(), cmp.column(),
+                            "Cannot compare " + left + " and " + right + " for equality.");
+                    }
+                } else {
+                    if (!left.isNumeric() || !right.isNumeric()) {
+                        throw error(cmp.line(), cmp.column(),
+                            "Comparison requires numbers, got " + left + " and " + right);
+                    }
+                }
+                yield Type.BOOLEAN;
+            }
+            case Expr.ListLiteral list -> {
+                for (Expr el : list.elements()) {
+                    checkExpr(el);
+                }
+                yield Type.LIST;
+            }
+            case Expr.Call call -> {
+                for (Expr arg : call.arguments()) {
+                    checkExpr(arg);
+                }
+                yield Type.ANY;
+            }
+        };
+    }
+
+    private RuntimeException error(int line, int column, String message) {
+        return new RuntimeException(String.format("Type Error at %d:%d: %s", line, column, message));
+    }
+}

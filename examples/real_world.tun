@@ -1,0 +1,19 @@
+start
+  # Variable named 'a' now works!
+  set a to 10
+  print a
+
+  # Functions
+  define square(n) {
+    return multiply n by n
+  }
+
+  set result to square(6)
+  print result
+
+  # Lists & for-each loops
+  set numbers to [1, 2, 3, 4, 5]
+  for each item in numbers {
+    print square(item)
+  }
+end

@@ -1,0 +1,26 @@
+{
+  "name": "tuntun-lang",
+  "displayName": "Tuntun Language",
+  "description": "Syntax highlighting for the Tuntun natural-language programming language (.tun)",
+  "version": "0.1.0",
+  "engines": { "vscode": "^1.80.0" },
+  "categories": ["Programming Languages"],
+  "contributes": {
+    "languages": [{
+      "id": "tuntun",
+      "aliases": ["Tuntun", "tuntun"],
+      "extensions": [".tun"],
+      "configuration": "./language-configuration.json"
+    }],
+    "grammars": [{
+      "language": "tuntun",
+      "scopeName": "source.tuntun",
+      "path": "./syntaxes/tuntun.tmLanguage.json"
+    }],
+    "iconThemes": [{
+      "id": "tuntun-icons",
+      "label": "Tuntun File Icons",
+      "path": "./icons/tuntun-icon-theme.json"
+    }]
+  }
+}

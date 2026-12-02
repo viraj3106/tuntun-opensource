@@ -1,0 +1,342 @@
+package com.tuntun.parser;
+
+import com.tuntun.ast.Expr;
+import com.tuntun.ast.Stmt;
+import com.tuntun.lexer.Token;
+import com.tuntun.lexer.TokenType;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class Parser {
+    private final List<Token> tokens;
+    private int current = 0;
+
+    public Parser(List<Token> tokens) {
+        this.tokens = tokens;
+    }
+
+    public List<Stmt> parseProgram() {
+        skipNewlines();
+        consume(TokenType.START, "Program must begin with 'start'.");
+        skipNewlines();
+
+        List<Stmt> statements = new ArrayList<>();
+        while (!check(TokenType.END) && !isAtEnd()) {
+            statements.add(statement());
+            skipNewlines();
+        }
+
+        consume(TokenType.END, "Program must finish with 'end'.");
+        skipNewlines();
+        if (!isAtEnd()) {
+            throw error(peek(), "Unexpected code after 'end'.");
+        }
+        return statements;
+    }
+
+    private Stmt statement() {
+        if (match(TokenType.SET)) return setStatement();
+        if (match(TokenType.PRINT)) return printStatement();
+        if (match(TokenType.FIX)) return fixWordStatement();
+        if (match(TokenType.IF)) return ifStatement();
+        if (match(TokenType.REPEAT)) return repeatStatement();
+        if (match(TokenType.FOR)) return forEachStatement();
+        if (match(TokenType.DEFINE)) return defineStatement();
+        if (match(TokenType.RETURN)) return returnStatement();
+        if (match(TokenType.ASK)) return askStatement();
+        if (match(TokenType.READ)) return readFileStatement();
+        if (match(TokenType.WRITE)) return writeFileStatement();
+        if (match(TokenType.LBRACE)) return block();
+
+        if (check(TokenType.IDENTIFIER) || check(TokenType.A)) {
+            Token tok = peek();
+            Expr expr = expression();
+            return new Stmt.ExprStmt(expr, tok.line(), tok.column());
+        }
+
+        throw error(peek(), "Expected a statement (e.g., 'set', 'print', 'fix', 'if', 'repeat', 'for', 'define').");
+    }
+
+    private Token consumeVarName(String message) {
+        if (check(TokenType.IDENTIFIER) || check(TokenType.A)) {
+            return advance();
+        }
+        throw error(peek(), message);
+    }
+
+    private Stmt setStatement() {
+        Token setTok = previous();
+        Token name = consumeVarName("Expected variable name after 'set'.");
+        consume(TokenType.TO, "Expected 'to' after variable name.");
+        Expr value = expression();
+        return new Stmt.Set(name.lexeme(), value, setTok.line(), setTok.column());
+    }
+
+    private Stmt printStatement() {
+        Token printTok = previous();
+        Expr value = expression();
+        return new Stmt.Print(value, printTok.line(), printTok.column());
+    }
+
+    private Stmt fixWordStatement() {
+        Token fixTok = previous();
+        match(TokenType.A); // optional 'a'
+        consume(TokenType.WORD, "Expected 'word' after 'fix'.");
+        Expr text = expression();
+        consume(TokenType.AT, "Expected 'at' after word text.");
+
+        boolean hasParens = match(TokenType.LPAREN);
+        Expr x = expression();
+        consume(TokenType.COMMA, "Expected ',' between x and y coordinates.");
+        Expr y = expression();
+        if (hasParens) {
+            consume(TokenType.RPAREN, "Expected ')' after coordinates.");
+        }
+        return new Stmt.FixWord(text, x, y, fixTok.line(), fixTok.column());
+    }
+
+    private Stmt ifStatement() {
+        Token ifTok = previous();
+        Expr condition = expression();
+        skipNewlines();
+        consume(TokenType.LBRACE, "Expected '{' after if condition.");
+        Stmt.Block thenBranch = block();
+        skipNewlines();
+
+        Stmt.Block elseBranch = null;
+        if (match(TokenType.ELSE)) {
+            skipNewlines();
+            consume(TokenType.LBRACE, "Expected '{' after 'else'.");
+            elseBranch = block();
+        }
+        return new Stmt.If(condition, thenBranch, elseBranch, ifTok.line(), ifTok.column());
+    }
+
+    private Stmt repeatStatement() {
+        Token repTok = previous();
+        Expr count = expression();
+        consume(TokenType.TIMES, "Expected 'times' after repeat count.");
+        skipNewlines();
+        consume(TokenType.LBRACE, "Expected '{' after 'times'.");
+        Stmt.Block body = block();
+        return new Stmt.Repeat(count, body, repTok.line(), repTok.column());
+    }
+
+    private Stmt forEachStatement() {
+        Token forTok = previous();
+        consume(TokenType.EACH, "Expected 'each' after 'for'.");
+        Token varName = consumeVarName("Expected loop variable name after 'each'.");
+        consume(TokenType.IN, "Expected 'in' after loop variable.");
+        Expr iterable = expression();
+        skipNewlines();
+        consume(TokenType.LBRACE, "Expected '{' after iterable.");
+        Stmt.Block body = block();
+        return new Stmt.ForEach(varName.lexeme(), iterable, body, forTok.line(), forTok.column());
+    }
+
+    private Stmt defineStatement() {
+        Token defTok = previous();
+        Token name = consumeVarName("Expected function name after 'define'.");
+        consume(TokenType.LPAREN, "Expected '(' after function name.");
+        List<String> params = new ArrayList<>();
+        if (!check(TokenType.RPAREN)) {
+            do {
+                params.add(consumeVarName("Expected parameter name.").lexeme());
+            } while (match(TokenType.COMMA));
+        }
+        consume(TokenType.RPAREN, "Expected ')' after parameters.");
+        skipNewlines();
+        consume(TokenType.LBRACE, "Expected '{' before function body.");
+        Stmt.Block body = block();
+        return new Stmt.Define(name.lexeme(), params, body, defTok.line(), defTok.column());
+    }
+
+    private Stmt returnStatement() {
+        Token retTok = previous();
+        Expr value = null;
+        if (!check(TokenType.NEWLINE) && !check(TokenType.RBRACE) && !isAtEnd()) {
+            value = expression();
+        }
+        return new Stmt.Return(value, retTok.line(), retTok.column());
+    }
+
+    private Stmt askStatement() {
+        Token tok = previous();
+        Expr prompt = expression();
+        consume(TokenType.INTO, "Expected 'into' after ask prompt.");
+        Token varName = consumeVarName("Expected variable name after 'into'.");
+        return new Stmt.Ask(prompt, varName.lexeme(), tok.line(), tok.column());
+    }
+
+    private Stmt readFileStatement() {
+        Token tok = previous();
+        consume(TokenType.FILE, "Expected 'file' after 'read'.");
+        Expr path = expression();
+        consume(TokenType.INTO, "Expected 'into' after file path.");
+        Token varName = consumeVarName("Expected variable name after 'into'.");
+        return new Stmt.ReadFile(path, varName.lexeme(), tok.line(), tok.column());
+    }
+
+    private Stmt writeFileStatement() {
+        Token tok = previous();
+        Expr content = expression();
+        consume(TokenType.TO, "Expected 'to' after content.");
+        consume(TokenType.FILE, "Expected 'file' after 'to'.");
+        Expr path = expression();
+        return new Stmt.WriteFile(content, path, tok.line(), tok.column());
+    }
+
+    private Stmt.Block block() {
+        skipNewlines();
+        List<Stmt> statements = new ArrayList<>();
+        while (!check(TokenType.RBRACE) && !isAtEnd()) {
+            statements.add(statement());
+            skipNewlines();
+        }
+        consume(TokenType.RBRACE, "Expected '}' to close block.");
+        return new Stmt.Block(statements);
+    }
+
+    private Expr expression() {
+        Expr left = arithmetic();
+        if (match(TokenType.IS)) {
+            Token isTok = previous();
+            Expr.CompareOp op;
+            if (match(TokenType.GREATER)) {
+                consume(TokenType.THAN, "Expected 'than' after 'greater'.");
+                op = Expr.CompareOp.GREATER;
+            } else if (match(TokenType.LESS)) {
+                consume(TokenType.THAN, "Expected 'than' after 'less'.");
+                op = Expr.CompareOp.LESS;
+            } else if (match(TokenType.EQUAL)) {
+                consume(TokenType.TO, "Expected 'to' after 'equal'.");
+                op = Expr.CompareOp.EQUAL;
+            } else {
+                throw error(peek(), "Expected 'greater than', 'less than', or 'equal to' after 'is'.");
+            }
+            Expr right = arithmetic();
+            return new Expr.Comparison(op, left, right, isTok.line(), isTok.column());
+        }
+        return left;
+    }
+
+    private Expr arithmetic() {
+        if (match(TokenType.ADD)) {
+            Token op = previous();
+            Expr left = arithmetic();
+            consume(TokenType.AND, "Expected 'and' in 'add <x> and <y>'.");
+            Expr right = arithmetic();
+            return new Expr.Binary(Expr.BinaryOp.ADD, left, right, op.line(), op.column());
+        }
+        if (match(TokenType.SUBTRACT)) {
+            Token op = previous();
+            Expr amount = arithmetic();
+            consume(TokenType.FROM, "Expected 'from' in 'subtract <x> from <y>'.");
+            Expr target = arithmetic();
+            // subtract A from B => B - A
+            return new Expr.Binary(Expr.BinaryOp.SUBTRACT, target, amount, op.line(), op.column());
+        }
+        if (match(TokenType.MULTIPLY)) {
+            Token op = previous();
+            Expr left = arithmetic();
+            consume(TokenType.BY, "Expected 'by' in 'multiply <x> by <y>'.");
+            Expr right = arithmetic();
+            return new Expr.Binary(Expr.BinaryOp.MULTIPLY, left, right, op.line(), op.column());
+        }
+        if (match(TokenType.DIVIDE)) {
+            Token op = previous();
+            Expr left = arithmetic();
+            consume(TokenType.BY, "Expected 'by' in 'divide <x> by <y>'.");
+            Expr right = arithmetic();
+            return new Expr.Binary(Expr.BinaryOp.DIVIDE, left, right, op.line(), op.column());
+        }
+        return primary();
+    }
+
+    private Expr primary() {
+        if (match(TokenType.NUMBER, TokenType.STRING, TokenType.BOOLEAN)) {
+            Token t = previous();
+            return new Expr.Literal(t.literal(), t.line(), t.column());
+        }
+        if (match(TokenType.IDENTIFIER, TokenType.A)) {
+            Token t = previous();
+            if (match(TokenType.LPAREN)) {
+                List<Expr> args = new ArrayList<>();
+                if (!check(TokenType.RPAREN)) {
+                    do {
+                        args.add(expression());
+                    } while (match(TokenType.COMMA));
+                }
+                consume(TokenType.RPAREN, "Expected ')' after arguments.");
+                return new Expr.Call(t.lexeme(), args, t.line(), t.column());
+            }
+            return new Expr.Variable(t.lexeme(), t.line(), t.column());
+        }
+        if (match(TokenType.LBRACKET)) {
+            Token t = previous();
+            List<Expr> elements = new ArrayList<>();
+            if (!check(TokenType.RBRACKET)) {
+                do {
+                    elements.add(expression());
+                } while (match(TokenType.COMMA));
+            }
+            consume(TokenType.RBRACKET, "Expected ']' after list elements.");
+            return new Expr.ListLiteral(elements, t.line(), t.column());
+        }
+        if (match(TokenType.LPAREN)) {
+            Expr expr = expression();
+            consume(TokenType.RPAREN, "Expected ')' after expression.");
+            return expr;
+        }
+        throw error(peek(), "Expected expression.");
+    }
+
+    private void skipNewlines() {
+        while (match(TokenType.NEWLINE)) {
+            // skip
+        }
+    }
+
+    private boolean match(TokenType... types) {
+        for (TokenType type : types) {
+            if (check(type)) {
+                advance();
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private Token consume(TokenType type, String message) {
+        if (check(type)) return advance();
+        throw error(peek(), message);
+    }
+
+    private boolean check(TokenType type) {
+        if (isAtEnd()) return false;
+        return peek().type() == type;
+    }
+
+    private Token advance() {
+        if (!isAtEnd()) current++;
+        return previous();
+    }
+
+    private boolean isAtEnd() {
+        return peek().type() == TokenType.EOF;
+    }
+
+    private Token peek() {
+        return tokens.get(current);
+    }
+
+    private Token previous() {
+        return tokens.get(current - 1);
+    }
+
+    private RuntimeException error(Token token, String message) {
+        return new RuntimeException(String.format("Parse Error at %d:%d (near '%s'): %s",
+            token.line(), token.column(), token.lexeme(), message));
+    }
+}
