@@ -39,7 +39,16 @@ end
 - **Ask User Input**:
   ```
   ask "What is your name?" into user_name
-  print user_name
+  ask integer "Enter age:" into age
+  ask decimal "Enter price:" into price
+  ask text "Enter city:" into city
+  ```
+- **Type Conversion**:
+  ```
+  convert age to integer
+  convert price to decimal
+  convert age to string
+  convert flag to boolean
   ```
 
 ---
@@ -52,6 +61,11 @@ end
 | Multiplication | `multiply <x> by <y>` | `multiply 4 by 5` | `20` |
 | Division | `divide <x> by <y>` | `divide 20 by 4` | `5` |
 | Remainder (Modulo) | `remainder of <x> divided by <y>` | `remainder of 10 divided by 3` | `1` |
+| Power | `power <x> to <y>` | `power 2 to 5` | `32.0` |
+| Square Root | `square root of <x>` | `square root of 16` | `4.0` |
+| Absolute Value | `absolute of <x>` | `absolute of -42` | `42.0` |
+| Round / Floor / Ceiling | `round <x>`, `floor of <x>`, `ceiling of <x>` | `round 3.6` | `4` |
+| Minimum / Maximum | `minimum of <x> and <y>`, `maximum of <x> and <y>` | `minimum of 10 and 20` | `10.0` |
 
 Expressions can be nested:
 ```
@@ -65,6 +79,9 @@ set result to add 10 and multiply 5 by 4
 - `is greater than`
 - `is less than`
 - `is equal to`
+- `is not equal to`
+- `is greater than or equal to`
+- `is less than or equal to`
 
 ### Logical Operators
 - `and`
@@ -82,9 +99,11 @@ if not active {
 
 ---
 
-## 6. Conditionals (`if` / `else`)
+## 6. Conditionals (`if` / `else if` / `else`)
 ```
-if score is greater than 50 {
+if score is greater than or equal to 90 {
+  print "Grade A"
+} else if score is greater than or equal to 50 {
   print "Pass"
 } else {
   print "Try again"
@@ -152,6 +171,10 @@ print fib(10)
 - **Split**: `split "a,b,c" by ","` → `["a", "b", "c"]`
 - **Join**: `join ["a", "b"] with "-"` → `"a-b"`
 - **Contains** (works on strings, lists, and maps): `contains "tun" in "tuntun"` → `true`
+- **Trim**: `trim "  hello  "` → `"hello"`
+- **Substring**: `substring of "hello tuntun" from 0 to 5` → `"hello"`
+- **Replace**: `replace "tuntun" with "world" in "hello tuntun"` → `"hello world"`
+- **Find** (returns index or `-1`): `find "tuntun" in "hello tuntun"` → `6`
 
 ---
 
