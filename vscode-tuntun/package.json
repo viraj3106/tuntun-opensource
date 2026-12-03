@@ -3,10 +3,24 @@
   "publisher": "viraj3106",
   "displayName": "Tuntun Language",
   "description": "Syntax highlighting for the Tuntun natural-language programming language (.tun)",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "engines": { "vscode": "^1.80.0" },
   "categories": ["Programming Languages"],
+  "activationEvents": ["onLanguage:tuntun"],
+  "main": "./extension.js",
   "contributes": {
+    "commands": [{
+      "command": "tuntun.runFile",
+      "title": "Run Tuntun File",
+      "icon": "$(play)"
+    }],
+    "menus": {
+      "editor/title": [{
+        "command": "tuntun.runFile",
+        "when": "resourceExtname == .tun",
+        "group": "navigation"
+      }]
+    },
     "languages": [{
       "id": "tuntun",
       "aliases": ["Tuntun", "tuntun"],
