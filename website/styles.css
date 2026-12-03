@@ -796,12 +796,57 @@ code {
 }
 
 .btn-code {
+  min-inline-size: 24px;
+  min-block-size: 24px;
   padding: 0.25rem 0.65rem;
   border-radius: 5px;
   font-family: inherit;
   font-size: 0.78rem;
   font-weight: 600;
   cursor: pointer;
+}
+
+.copy-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.copy-tip {
+  position: absolute;
+  inset-block-end: calc(100% + 6px);
+  inset-inline-end: 0;
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  background: var(--text-primary);
+  color: var(--bg-page);
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.btn-copy[data-copied] + .copy-tip,
+.btn-copy[data-failed] + .copy-tip {
+  opacity: 1;
+}
+
+.btn-copy[data-copied] {
+  border-color: var(--gfg-green);
+  color: var(--gfg-green-text);
+}
+
+.btn-copy[data-failed] {
+  border-color: #ef4444;
+  color: light-dark(#b91c1c, #fca5a5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .copy-tip {
+    transition: opacity 0.01ms;
+  }
 }
 
 .btn-copy {
