@@ -3,7 +3,13 @@
   "publisher": "viraj3106",
   "displayName": "Tuntun Language",
   "description": "Syntax highlighting for the Tuntun natural-language programming language (.tun)",
-  "version": "0.2.0",
+  "version": "0.2.3",
+  "license": "MIT",
+  "icon": "icons/tuntun-icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/viraj3106/tuntun-opensource"
+  },
   "engines": { "vscode": "^1.80.0" },
   "categories": ["Programming Languages"],
   "activationEvents": ["onLanguage:tuntun"],
