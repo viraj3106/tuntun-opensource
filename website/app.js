@@ -99,13 +99,17 @@
         return;
       }
 
-      const rect = themeToggle.getBoundingClientRect();
-      const x = rect.left + rect.width / 2;
-      const y = rect.top + rect.height / 2;
-      const endRadius = Math.hypot(
-        Math.max(x, window.innerWidth - x),
-        Math.max(y, window.innerHeight - y)
-      );
+      const makeWavePolygon = (basePct, ampPct, phase) => {
+        const steps = 10;
+        const pts = ["0% 0%"];
+        for (let i = 0; i <= steps; i++) {
+          const y = (i / steps) * 100;
+          const x = basePct + Math.sin((i / steps) * Math.PI * 2 + phase) * ampPct;
+          pts.push(`${x.toFixed(1)}% ${y.toFixed(1)}%`);
+        }
+        pts.push("0% 100%");
+        return `polygon(${pts.join(", ")})`;
+      };
 
       const transition = document.startViewTransition(applyTheme);
       transition.ready
@@ -113,13 +117,16 @@
           document.documentElement.animate(
             {
               clipPath: [
-                `circle(0px at ${x}px ${y}px)`,
-                `circle(${endRadius}px at ${x}px ${y}px)`
+                makeWavePolygon(-12, 8, 0),
+                makeWavePolygon(22, 10, 1.4),
+                makeWavePolygon(55, 11, 2.8),
+                makeWavePolygon(88, 9, 4.2),
+                makeWavePolygon(115, 0, 5.5)
               ]
             },
             {
-              duration: 650,
-              easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+              duration: 1300,
+              easing: "cubic-bezier(0.37, 0, 0.63, 1)",
               pseudoElement: "::view-transition-new(root)"
             }
           );
