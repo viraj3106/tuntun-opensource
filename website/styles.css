@@ -8,10 +8,14 @@
     color-scheme: light;
   }
 
-  --gfg-green: light-dark(#2f8d46, #34a853);
-  --gfg-green-hover: light-dark(#236e36, #288c42);
-  --gfg-green-soft: light-dark(#eaf6ee, #132c1c);
-  --gfg-green-text: light-dark(#1b5e2b, #6ee798);
+  --gfg-green: light-dark(#1d94b2, #38bdf8);
+  --gfg-green-hover: light-dark(#15758e, #1d94b2);
+  --gfg-green-soft: light-dark(#e6f6fa, #0f2933);
+  --gfg-green-text: light-dark(#12647a, #67d4f2);
+
+  --tuntun-warm: light-dark(#eab308, #facc15);
+  --tuntun-warm-soft: light-dark(#fef9e3, #2b230c);
+  --tuntun-gold: light-dark(#f5c400, #ffd43b);
 
   --bg-page: light-dark(#ffffff, #0d1117);
   --bg-surface: light-dark(#f7f9f8, #161b22);
@@ -160,6 +164,11 @@ a:hover {
 
 .site-logo:hover {
   text-decoration: none;
+}
+
+.logo-img {
+  border-radius: 50%;
+  object-fit: contain;
 }
 
 .logo-text {
@@ -704,8 +713,8 @@ code {
 }
 
 .gfg-callout-amber {
-  background: light-dark(#fef9ec, #261f0f);
-  border-inline-start-color: #d97706;
+  background: var(--tuntun-warm-soft);
+  border-inline-start-color: var(--tuntun-warm);
 }
 
 .callout-title {
@@ -900,7 +909,7 @@ code {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: #6ee798;
+  color: #7ad3d8;
   margin-block-end: 0.35rem;
 }
 
