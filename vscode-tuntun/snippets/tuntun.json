@@ -1,0 +1,65 @@
+{
+  "Start Program": {
+    "prefix": "start",
+    "body": [
+      "start",
+      "  $0",
+      "end"
+    ],
+    "description": "Create a Tuntun program block"
+  },
+  "Define Function": {
+    "prefix": "define",
+    "body": [
+      "define ${1:name}(${2:param}) {",
+      "  $0",
+      "  return ${3:0}",
+      "}"
+    ],
+    "description": "Define a Tuntun function"
+  },
+  "If Else": {
+    "prefix": "if",
+    "body": [
+      "if ${1:x} is greater than ${2:0} {",
+      "  $0",
+      "} else {",
+      "  ",
+      "}"
+    ],
+    "description": "If-else conditional block"
+  },
+  "While Loop": {
+    "prefix": "while",
+    "body": [
+      "while ${1:i} is less than ${2:10} {",
+      "  $0",
+      "  set ${1:i} to add ${1:i} and 1",
+      "}"
+    ],
+    "description": "While loop"
+  },
+  "For Each Loop": {
+    "prefix": "foreach",
+    "body": [
+      "for each ${1:item} in ${2:items} {",
+      "  $0",
+      "}"
+    ],
+    "description": "For-each loop over a list"
+  },
+  "Ask Integer": {
+    "prefix": "askint",
+    "body": [
+      "ask integer \"${1:Enter number:}\" into ${2:num}"
+    ],
+    "description": "Read integer input"
+  },
+  "Fix a Word": {
+    "prefix": "fix",
+    "body": [
+      "fix a word \"${1:Hello}\" at ${2:100}, ${3:100}"
+    ],
+    "description": "Draw text on Tuntun Canvas"
+  }
+}

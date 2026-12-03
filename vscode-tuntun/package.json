@@ -21,6 +21,10 @@
       "id": "tuntun-icons",
       "label": "Tuntun File Icons",
       "path": "./icons/tuntun-icon-theme.json"
+    }],
+    "snippets": [{
+      "language": "tuntun",
+      "path": "./snippets/tuntun.json"
     }]
   }
 }
