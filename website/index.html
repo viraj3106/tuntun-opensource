@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    try {
+      document.querySelector('meta[name="color-scheme"]').content =
+        localStorage.getItem("color-scheme") ?? "light dark";
+    } catch (_) {}
+  </script>
+  <title>Tuntun Programming Language Tutorial — GeeksforGeeks Style Guide</title>
+  <meta name="description" content="Learn the Tuntun (.tun) programming language step by step: syntax, variables, math, loops, functions, lists, hash maps, strings, file I/O, and canvas graphics with live in-browser execution." />
+  <link rel="icon" type="image/svg+xml" href="../vscode-tuntun/icons/tuntun-icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Source+Sans+3:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to tutorial content</a>
+
+  <!-- Top Navigation Header (GFG-style) -->
+  <header class="site-header" id="siteHeader">
+    <div class="header-inner">
+      <div class="header-left">
+        <button
+          type="button"
+          class="sidebar-toggle-btn"
+          id="sidebarToggleBtn"
+          aria-label="Open tutorial topics menu"
+          aria-controls="leftSidebar"
+          aria-expanded="false"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <line x1="3" y1="6" x2="21" y2="6" />
+            <line x1="3" y1="12" x2="21" y2="12" />
+            <line x1="3" y1="18" x2="21" y2="18" />
+          </svg>
+        </button>
+
+        <a class="site-logo" href="#introduction">
+          <img src="../vscode-tuntun/icons/tuntun-icon.svg" alt="" width="28" height="28" />
+          <span class="logo-text">Tuntun</span>
+          <span class="logo-badge">Tutorial</span>
+        </a>
+
+        <nav class="site-nav" aria-label="Primary">
+          <button
+            class="menu-button"
+            type="button"
+            popovertarget="site-menu"
+            popovertargetaction="toggle"
+            aria-controls="site-menu"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="1" />
+              <circle cx="19" cy="12" r="1" />
+              <circle cx="5" cy="12" r="1" />
+            </svg>
+            <span>Menu</span>
+          </button>
+
+          <ul id="site-menu" class="site-menu" popover="auto">
+            <li><a href="#introduction" aria-current="page">Tutorials</a></li>
+            <li><a href="#math-arithmetic">Reference</a></li>
+            <li><a href="#lists-stacks-queues">Data Structures</a></li>
+            <li><a href="#quiz">Practice Quiz</a></li>
+            <li><a href="../online complier/index.html">Online Compiler</a></li>
+          </ul>
+        </nav>
+      </div>
+
+      <div class="header-right">
+        <div class="search-box" role="search">
+          <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+          <input
+            type="search"
+            id="topicSearch"
+            placeholder="Search Tuntun topics... (/)"
+            aria-label="Search Tuntun tutorial topics"
+            autocomplete="off"
+          />
+          <div id="searchResults" class="search-results hidden" role="listbox" aria-label="Search results"></div>
+        </div>
+
+        <button
+          type="button"
+          class="theme-toggle"
+          id="themeToggle"
+          aria-label="Toggle color theme"
+          title="Switch light / dark theme"
+        >
+          <span class="theme-icon-dark" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+            </svg>
+          </span>
+          <span class="theme-icon-light" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
+          </span>
+          <span class="sr-only theme-label-dark">Switch to dark theme</span>
+          <span class="sr-only theme-label-light">Switch to light theme</span>
+        </button>
+
+        <a class="compiler-cta" href="../online complier/index.html">
+          <span>▶ Try Compiler</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Secondary Horizontal Topic Strip (Signature GFG sub-nav) -->
+  <div class="topic-strip" aria-label="Quick topic links">
+    <div class="topic-strip-inner">
+      <a href="#introduction" class="strip-pill active">Tuntun Tutorial</a>
+      <a href="#core-rules" class="strip-pill">Core Rules</a>
+      <a href="#variables-types" class="strip-pill">Variables</a>
+      <a href="#input-output" class="strip-pill">Input &amp; Output</a>
+      <a href="#math-arithmetic" class="strip-pill">Math</a>
+      <a href="#comparisons-logic" class="strip-pill">Logic</a>
+      <a href="#conditionals" class="strip-pill">If / Else</a>
+      <a href="#loops" class="strip-pill">Loops</a>
+      <a href="#functions-recursion" class="strip-pill">Functions</a>
+      <a href="#lists-stacks-queues" class="strip-pill">Lists &amp; Stacks</a>
+      <a href="#hash-maps" class="strip-pill">Hash Maps</a>
+      <a href="#strings" class="strip-pill">Strings</a>
+      <a href="#file-io" class="strip-pill">File I/O</a>
+      <a href="#canvas-ui" class="strip-pill">Canvas UI</a>
+      <a href="#cli-vscode" class="strip-pill">CLI &amp; VS Code</a>
+    </div>
+  </div>
+
+  <!-- Mobile Drawer Backdrop -->
+  <div id="drawerBackdrop" class="drawer-backdrop hidden" aria-hidden="true"></div>
+
+  <!-- 3-Column GeeksforGeeks Layout -->
+  <div class="page-shell">
+    <!-- LEFT SIDEBAR: Course Curriculum -->
+    <aside class="left-sidebar" id="leftSidebar" aria-label="Tutorial curriculum">
+      <div class="sidebar-header">
+        <div class="sidebar-title-row">
+          <span class="sidebar-heading">Tuntun Tutorial</span>
+          <button type="button" class="sidebar-close-btn" id="sidebarCloseBtn" aria-label="Close tutorial menu">✕</button>
+        </div>
+        <div class="progress-wrap" title="Reading progress">
+          <div class="progress-meta">
+            <span>Course Progress</span>
+            <span id="progressPercent">0%</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+        </div>
+      </div>
+
+      <nav class="curriculum-nav" id="curriculumNav" aria-label="Tuntun curriculum sections">
+        <div class="curriculum-group open">
+          <button type="button" class="group-toggle" aria-expanded="true">
+            <span>1. Tuntun Basics</span>
+            <span class="chevron" aria-hidden="true">▾</span>
+          </button>
+          <ul class="group-links">
+            <li><a href="#introduction" data-section="introduction">Introduction to Tuntun</a></li>
+            <li><a href="#core-rules" data-section="core-rules">Core Rules &amp; Comments</a></li>
+            <li><a href="#hello-fizzbuzz" data-section="hello-fizzbuzz">First Program &amp; FizzBuzz</a></li>
+          </ul>
+        </div>
+
+        <div class="curriculum-group open">
+          <button type="button" class="group-toggle" aria-expanded="true">
+            <span>2. Variables, I/O &amp; Types</span>
+            <span class="chevron" aria-hidden="true">▾</span>
+          </button>
+          <ul class="group-links">
+            <li><a href="#variables-types" data-section="variables-types">Variables &amp; Data Types</a></li>
+            <li><a href="#input-output" data-section="input-output">Print, Ask &amp; Convert</a></li>
+          </ul>
+        </div>
+
+        <div class="curriculum-group open">
+          <button type="button" class="group-toggle" aria-expanded="true">
+            <span>3. Operators &amp; Math</span>
+            <span class="chevron" aria-hidden="true">▾</span>
+          </button>
+          <ul class="group-links">
+            <li><a href="#math-arithmetic" data-section="math-arithmetic">Math &amp; Arithmetic</a></li>
+            <li><a href="#comparisons-logic" data-section="comparisons-logic">Comparisons &amp; Logic</a></li>
+          </ul>
+        </div>
+
+        <div class="curriculum-group open">
+          <button type="button" class="group-toggle" aria-expanded="true">
+            <span>4. Control Flow</span>
+            <span class="chevron" aria-hidden="true">▾</span>
+          </button>
+          <ul class="group-links">
+            <li><a href="#conditionals" data-section="conditionals">If / Else If / Else</a></li>
+            <li><a href="#loops" data-section="loops">Repeat, While &amp; For-Each</a></li>
+          </ul>
+        </div>
+
+        <div class="curriculum-group open">
+          <button type="button" class="group-toggle" aria-expanded="true">
+            <span>5. Functions &amp; Scope</span>
+            <span class="chevron" aria-hidden="true">▾</span>
+          </button>
+          <ul class="group-links">
+            <li><a href="#functions-recursion" data-section="functions-recursion">Functions &amp; Recursion</a></li>
+          </ul>
+        </div>
+
+        <div class="curriculum-group open">
+          <button type="button" class="group-toggle" aria-expanded="true">
+            <span>6. Data Structures</span>
+            <span class="chevron" aria-hidden="true">▾</span>
+          </button>
+          <ul class="group-links">
+            <li><a href="#lists-stacks-queues" data-section="lists-stacks-queues">Lists, Stacks &amp; Queues</a></li>
+            <li><a href="#hash-maps" data-section="hash-maps">Hash Maps (Dictionaries)</a></li>
+          </ul>
+        </div>
+
+        <div class="curriculum-group open">
+          <button type="button" class="group-toggle" aria-expanded="true">
+            <span>7. Strings, Files &amp; Canvas</span>
+            <span class="chevron" aria-hidden="true">▾</span>
+          </button>
+          <ul class="group-links">
+            <li><a href="#strings" data-section="strings">String Operations</a></li>
+            <li><a href="#file-io" data-section="file-io">File I/O</a></li>
+            <li><a href="#canvas-ui" data-section="canvas-ui">Canvas Graphics UI</a></li>
+          </ul>
+        </div>
+
+        <div class="curriculum-group open">
+          <button type="button" class="group-toggle" aria-expanded="true">
+            <span>8. Tooling &amp; Practice</span>
+            <span class="chevron" aria-hidden="true">▾</span>
+          </button>
+          <ul class="group-links">
+            <li><a href="#cli-vscode" data-section="cli-vscode">CLI, VS Code &amp; Compiler</a></li>
+            <li><a href="#quiz" data-section="quiz">Practice Quiz</a></li>
+          </ul>
+        </div>
+      </nav>
+    </aside>
+
+    <!-- CENTER MAIN ARTICLE -->
+    <main class="article-main" id="main-content">
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a href="#introduction">Home</a>
+        <span aria-hidden="true">›</span>
+        <a href="#introduction">Programming Languages</a>
+        <span aria-hidden="true">›</span>
+        <span aria-current="page">Tuntun Tutorial</span>
+      </nav>
+
+      <header class="article-header">
+        <h1>Tuntun Programming Language Tutorial</h1>
+        <div class="article-meta">
+          <span class="meta-item">Last Updated: <strong>Dec 2026</strong></span>
+          <span class="meta-dot" aria-hidden="true">•</span>
+          <span class="meta-item">File Extension: <code>.tun</code></span>
+          <span class="meta-dot" aria-hidden="true">•</span>
+          <span class="meta-item">Runtime: <strong>JVM (Java 17+) &amp; Browser</strong></span>
+          <span class="meta-dot" aria-hidden="true">•</span>
+          <span class="meta-badge">Interactive Examples</span>
+        </div>
+      </header>
+
+      <!-- Section 1: Introduction -->
+      <section id="introduction" tabindex="-1" class="tutorial-section">
+        <p class="lead">
+          <strong>Tuntun</strong> (<code>.tun</code>) is a clean, readable, algorithm-style programming language that compiles and runs on the <strong>Java Virtual Machine (JVM)</strong> — and runs directly in your browser through the <strong>Tuntun Online Compiler</strong>. Designed to read like plain English pseudocode, Tuntun lets beginners focus on logic and algorithms without fighting cryptic punctuation.
+        </p>
+
+        <div class="gfg-callout gfg-callout-green">
+          <div class="callout-title">Why Learn Tuntun?</div>
+          <ul>
+            <li><strong>Natural, English-like syntax:</strong> Write <code>set x to add 5 and 6</code> or <code>if n is less than 2</code> instead of symbol-heavy boilerplate.</li>
+            <li><strong>No semicolons:</strong> Statements are separated cleanly by newlines.</li>
+            <li><strong>Batteries included:</strong> Built-in support for lists, stacks, queues, hash maps, string utilities, math functions, file I/O, and 2D canvas drawing.</li>
+            <li><strong>Run anywhere:</strong> Execute locally on Java 17+ with <code>tuntun.bat</code> or test instantly in the browser.</li>
+          </ul>
+        </div>
+
+        <p>Click <strong>Run ▶</strong> on any code block in this tutorial to execute it live right on the page, or edit the code directly to experiment!</p>
+
+        <div class="code-card" data-runnable>
+          <div class="code-header">
+            <span class="code-lang">Tuntun (.tun) — Quick Example</span>
+            <div class="code-actions">
+              <button type="button" class="btn-code btn-copy">Copy</button>
+              <button type="button" class="btn-code btn-run">▶ Run</button>
+            </div>
+          </div>
+          <pre class="code-block"><code class="language-tuntun" contenteditable="true" spellcheck="false">start
+  set x to add 5 and 6
+  print x
+
+  define fib(n) {
+    if n is less than 2 {
+      return n
+    }
+    return add fib(subtract 1 from n) and fib(subtract 2 from n)
+  }
+
+  print fib(10)
+end</code></pre>
+          <div class="code-output hidden">
+            <div class="output-label">Output</div>
+            <pre class="output-pre"></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 2: Core Rules -->
+      <section id="core-rules" tabindex="-1" class="tutorial-section">
+        <h2>1. Core Rules &amp; Program Structure</h2>
+        <p>Every Tuntun program follows four simple structural rules:</p>
+        <ol class="styled-list">
+          <li><strong>Program Wrapper:</strong> Every program <em>must</em> begin with <code>start</code> and finish with <code>end</code>.</li>
+          <li><strong>Lowercase Keywords:</strong> All keywords are strictly lowercase (<code>start</code>, <code>end</code>, <code>set</code>, <code>print</code>, <code>if</code>, <code>while</code>, etc.).</li>
+          <li><strong>No Semicolons:</strong> Statements are separated by newlines; blocks use curly braces <code>{ }</code>.</li>
+          <li><strong>Comments:</strong> Use <code>#</code> or <code>//</code> for single-line comments.</li>
+        </ol>
+
+        <div class="code-card" data-runnable>
+          <div class="code-header">
+            <span class="code-lang">Tuntun (.tun) — Comments &amp; Structure</span>
+            <div class="code-actions">
+              <button type="button" class="btn-code btn-copy">Copy</button>
+              <button type="button" class="btn-code btn-run">▶ Run</button>
+            </div>
+          </div>
+          <pre class="code-block"><code class="language-tuntun" contenteditable="true" spellcheck="false">start
+  # This is a hash comment
+  // This is a double-slash comment
+  print "Welcome to Tuntun!"
+end</code></pre>
+          <div class="code-output hidden">
+            <div class="output-label">Output</div>
+            <pre class="output-pre"></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 3: Hello World & FizzBuzz -->
+      <section id="hello-fizzbuzz" tabindex="-1" class="tutorial-section">
+        <h2>2. First Program: FizzBuzz in Tuntun</h2>
+        <p>Here is the classic <code>examples/hello.tun</code> program from the Tuntun repository. It combines variables, a <code>while</code> loop, modulo arithmetic, and nested <code>if / else</code> conditionals:</p>
+
+        <div class="code-card" data-runnable>
+          <div class="code-header">
+            <span class="code-lang">examples/hello.tun</span>
+            <div class="code-actions">
+              <button type="button" class="btn-code btn-copy">Copy</button>
+              <button type="button" class="btn-code btn-run">▶ Run</button>
+            </div>
+          </div>
+          <pre class="code-block"><code class="language-tuntun" contenteditable="true" spellcheck="false">start
+  set i to 1
+
+  while i is less than 16 {
+    set r15 to remainder of i divided by 15
+    set r3 to remainder of i divided by 3
+    set r5 to remainder of i divided by 5
+
+    if r15 is equal to 0 {
+      print "FizzBuzz"
+    } else {
+      if r3 is equal to 0 {
+        print "Fizz"
+      } else {
+        if r5 is equal to 0 {
+          print "Buzz"
+        } else {
+          print i
+        }
+      }
+    }
+
+    set i to add i and 1
+  }
+end</code></pre>
+          <div class="code-output hidden">
+            <div class="output-label">Output</div>
+            <pre class="output-pre"></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 4: Variables & Data Types -->
+      <section id="variables-types" tabindex="-1" class="tutorial-section">
+        <h2>3. Variables &amp; Data Types</h2>
+        <p>Tuntun infers variable types automatically when you assign values using <code>set &lt;name&gt; to &lt;value&gt;</code>. Supported types include <code>int</code>, <code>float</code>, <code>string</code>, <code>boolean</code>, <code>list</code>, and <code>map</code>.</p>
+
+        <div class="code-card" data-runnable>
+          <div class="code-header">
+            <span class="code-lang">Tuntun (.tun) — Variables</span>
+            <div class="code-actions">
+              <button type="button" class="btn-code btn-copy">Copy</button>
+              <button type="button" class="btn-code btn-run">▶ Run</button>
+            </div>
+          </div>
+          <pre class="code-block"><code class="language-tuntun" contenteditable="true" spellcheck="false">start
+  set age to 21
+  set price to 99.5
+  set name to "viraj"
+  set active to true
+  set items to [1, 2, 3]
+
+  print age
+  print price
+  print name
+  print active
+  print items
+end</code></pre>
+          <div class="code-output hidden">
+            <div class="output-label">Output</div>
+            <pre class="output-pre"></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 5: Input & Output + Conversion -->
+      <section id="input-output" tabindex="-1" class="tutorial-section">
+        <h2>4. Output, User Input &amp; Type Conversion</h2>
+        <p>Use <code>print</code> to display values, <code>ask</code> to prompt the user for input, and <code>convert</code> to cast a variable between types.</p>
+
+        <div class="code-card" data-runnable>
+          <div class="code-header">
+            <span class="code-lang">Tuntun (.tun) — Print &amp; Type Conversion</span>
+            <div class="code-actions">
+              <button type="button" class="btn-code btn-copy">Copy</button>
+              <button type="button" class="btn-code btn-run">▶ Run</button>
+            </div>
+          </div>
+          <pre class="code-block"><code class="language-tuntun" contenteditable="true" spellcheck="false">start
+  print "Hello, World!"
+  print add 5 and 6
+
+  set raw to "12"
+  convert raw to integer
+  print add raw and 12
+
+  set pi_str to "3.14"
+  convert pi_str to decimal
+  print multiply pi_str by 2
+end</code></pre>
+          <div class="code-output hidden">
+            <div class="output-label">Output</div>
+            <pre class="output-pre"></pre>
+          </div>
+        </div>
+
+        <div class="gfg-callout gfg-callout-amber">
+          <div class="callout-title">Interactive Input Syntax</div>
+          <p>When running in a terminal or the Online Compiler with Custom Input, you can read typed input directly:</p>
+          <pre class="inline-snippet"><code>ask "What is your name?" into user_name
+ask integer "Enter age:" into age
+ask decimal "Enter price:" into price
+ask text "Enter city:" into city</code></pre>
+        </div>
+      </section>
+
+      <!-- Section 6: Math & Arithmetic -->
+      <section id="math-arithmetic" tabindex="-1" class="tutorial-section">
+        <h2>5. Math &amp; Arithmetic Operations</h2>
+        <p>Tuntun uses clear prefix-style English phrases for arithmetic and standard math functions. Expressions can be nested naturally.</p>
+
+        <div tabindex="0" role="region" aria-labelledby="math-table-caption" class="table-wrapper">
+          <table class="gfg-table" data-labels="Operation,Syntax,Example,Result">
+            <caption id="math-table-caption">Tuntun Math &amp; Arithmetic Reference</caption>
+            <thead>
+              <tr>
+                <th>Operation</th>
+                <th>Syntax</th>
+                <th>Example</th>
+                <th>Result</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th>Addition</th>
+                <td><code>add &lt;x&gt; and &lt;y&gt;</code></td>
+                <td><code>add 5 and 6</code></td>
+                <td><code>11</code></td>
+              </tr>
+              <tr>
+                <th>Subtraction</th>
+                <td><code>subtract &lt;x&gt; from &lt;y&gt;</code></td>
+                <td><code>subtract 3 from 10</code></td>
+                <td><code>7</code></td>
+              </tr>
+              <tr>
+                <th>Multiplication</th>
+                <td><code>multiply &lt;x&gt; by &lt;y&gt;</code></td>
+                <td><code>multiply 4 by 5</code></td>
+                <td><code>20</code></td>
+              </tr>
+              <tr>
+                <th>Division</th>
+                <td><code>divide &lt;x&gt; by &lt;y&gt;</code></td>
+                <td><code>divide 20 by 4</code></td>
+                <td><code>5</code></td>
+              </tr>
+              <tr>
+                <th>Modulo (Remainder)</th>
+                <td><code>remainder of &lt;x&gt; divided by &lt;y&gt;</code></td>
+                <td><code>remainder of 10 divided by 3</code></td>
+                <td><code>1</code></td>
+              </tr>
+              <tr>
+                <th>Power</th>
+                <td><code>power &lt;x&gt; to &lt;y&gt;</code></td>
+                <td><code>power 2 to 5</code></td>
+                <td><code>32</code></td>
+              </tr>
+              <tr>
+                <th>Square Root</th>
+                <td><code>square root of &lt;x&gt;</code></td>
+                <td><code>square root of 16</code></td>
+                <td><code>4</code></td>
+              </tr>
+              <tr>
+                <th>Absolute Value</th>
+                <td><code>absolute of &lt;x&gt;</code></td>
+                <td><code>absolute of -42</code></td>
+                <td><code>42</code></td>
+              </tr>
+              <tr>
+                <th>Round / Floor / Ceiling</th>
+                <td><code>round &lt;x&gt;</code>, <code>floor of &lt;x&gt;</code>, <code>ceiling of &lt;x&gt;</code></td>
+                <td><code>round 3.6</code></td>
+                <td><code>4</code></td>
+              </tr>
+              <tr>
+                <th>Min / Max</th>
+                <td><code>minimum of &lt;x&gt; and &lt;y&gt;</code>, <code>maximum of &lt;x&gt; and &lt;y&gt;</code></td>
+                <td><code>minimum of 10 and 20</code></td>
+                <td><code>10</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="code-card" data-runnable>
+          <div class="code-header">
+            <span class="code-lang">Tuntun (.tun) — Nested Math &amp; Stdlib</span>
+            <div class="code-actions">
+              <button type="button" class="btn-code btn-copy">Copy</button>
+              <button type="button" class="btn-code btn-run">▶ Run</button>
+            </div>
+          </div>
+          <pre class="code-block"><code class="language-tuntun" contenteditable="true" spellcheck="false">start
+  set result to add 10 and multiply 5 by 4
+  print result
+
+  print power 2 to 5
+  print square root of 16
+  print absolute of -42
+  print round 3.6
+  print floor of 3.9
+  print ceiling of 3.1
+  print minimum of 10 and 20
+  print maximum of 10 and 20
+end</code></pre>
+          <div class="code-output hidden">
+            <div class="output-label">Output</div>
+            <pre class="output-pre"></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 7: Comparisons & Logic -->
+      <section id="comparisons-logic" tabindex="-1" class="tutorial-section">
+        <h2>6. Comparisons &amp; Logical Operators</h2>
+        <p>Tuntun replaces symbols like <code>&gt;=</code>, <code>!=</code>, and <code>&amp;&amp;</code> with readable English clauses:</p>
+
+        <div class="two-col-cards">
+          <div class="mini-card">
+            <h3>Comparison Operators</h3>
+            <ul>
+              <li><code>is greater than</code></li>
+              <li><code>is less than</code></li>
+              <li><code>is equal to</code></li>
+              <li><code>is not equal to</code></li>
+              <li><code>is greater than or equal to</code></li>
+              <li><code>is less than or equal to</code></li>
+            </ul>
+          </div>
+          <div class="mini-card">
+            <h3>Logical Operators</h3>
+            <ul>
+              <li><code>and</code> — true if both conditions are true</li>
+              <li><code>or</code> — true if either condition is true</li>
+              <li><code>not</code> — negates a boolean expression</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="code-card" data-runnable>
+          <div class="code-header">
+            <span class="code-lang">Tuntun (.tun) — Comparisons &amp; Logic</span>
+            <div class="code-actions">
+              <button type="button" class="btn-code btn-copy">Copy</button>
+              <button type="button" class="btn-code btn-run">▶ Run</button>
+            </div>
+          </div>
+          <pre class="code-block"><code class="language-tuntun" contenteditable="true" spellcheck="false">start
+  set x to 7
+  set active to false
+
+  if x is greater than 0 and x is less than 10 {
+    print "Single digit positive"
+  }
+
+  if not active {
+    print "Account is inactive"
+  }
+end</code></pre>
+          <div class="code-output hidden">
+            <div class="output-label">Output</div>
+            <pre class="output-pre"></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 8: Conditionals -->
+      <section id="conditionals" tabindex="-1" class="tutorial-section">
+        <h2>7. Conditionals (<code>if</code> / <code>else if</code> / <code>else</code>)</h2>
+        <p>Branch execution cleanly using <code>if</code>, optional <code>else if</code> chains, and <code>else</code>.</p>
+
+        <div class="code-card" data-runnable>
+          <div class="code-header">
+            <span class="code-lang">Tuntun (.tun) — Grade Classifier</span>
+            <div class="code-actions">
+              <button type="button" class="btn-code btn-copy">Copy</button>
+              <button type="button" class="btn-code btn-run">▶ Run</button>
+            </div>
+          </div>
+          <pre class="code-block"><code class="language-tuntun" contenteditable="true" spellcheck="false">start
+  set score to 85
+
+  if score is greater than or equal to 90 {
+    print "Grade A"
+  } else if score is greater than or equal to 50 {
+    print "Pass"
+  } else {
+    print "Try again"
+  }
+end</code></pre>
+          <div class="code-output hidden">
+            <div class="output-label">Output</div>
+            <pre class="output-pre"></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 9: Loops -->
+      <section id="loops" tabindex="-1" class="tutorial-section">
+        <h2>8. Loops (<code>repeat</code>, <code>while</code>, <code>for each</code>)</h2>
+        <p>Tuntun provides three loop constructs to cover fixed counts, condition-driven iteration, and collection traversal. Both <code>break</code> and <code>continue</code> are supported inside loops.</p>
+
+        <div class="code-card" data-runnable>
+          <div class="code-header">
+            <span class="code-lang">Tuntun (.tun) — All Three Loop Types</span>
+            <div class="code-actions">
+              <button type="button" class="btn-code btn-copy">Copy</button>
+              <button type="button" class="btn-code btn-run">▶ Run</button>
+            </div>
+          </div>
+          <pre class="code-block"><code class="language-tuntun" contenteditable="true" spellcheck="false">start
+  # 1. Repeat N times
+  repeat 3 times {
+    print "Hello"
+  }
+
+  # 2. While loop with break
+  set i to 0
+  while i is less than 10 {
+    if i is equal to 4 {
+      break
+    }
+    print i
+    set i to add i and 1
+  }
+
+  # 3. For-Each loop
+  set names to ["viraj", "tahir"]
+  for each n in names {
+    print n
+  }
+end</code></pre>
+          <div class="code-output hidden">
+            <div class="output-label">Output</div>
+            <pre class="output-pre"></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 10: Functions & Recursion -->
+      <section id="functions-recursion" tabindex="-1" class="tutorial-section">
+        <h2>9. Functions &amp; Recursion (<code>define</code> / <code>return</code>)</h2>
+        <p>Define reusable functions with <code>define name(params) { ... }</code>. Functions maintain isolated local scope, so recursive algorithms like Fibonacci or factorial work cleanly.</p>
+
+        <div class="code-card" data-runnable>
+          <div class="code-header">
+            <span class="code-lang">Tuntun (.tun) — Recursive Fibonacci</span>
+            <div class="code-actions">
+              <button type="button" class="btn-code btn-copy">Copy</button>
+              <button type="button" class="btn-code btn-run">▶ Run</button>
+            </div>
+          </div>
+          <pre class="code-block"><code class="language-tuntun" contenteditable="true" spellcheck="false">start
+  define fib(n) {
+    if n is less than 2 {
+      return n
+    }
+    return add fib(subtract 1 from n) and fib(subtract 2 from n)
+  }
+
+  print fib(10)
+end</code></pre>
+          <div class="code-output hidden">
+            <div class="output-label">Output</div>
+            <pre class="output-pre"></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 11: Lists, Stacks & Queues -->
+      <section id="lists-stacks-queues" tabindex="-1" class="tutorial-section">
+        <h2>10. Lists, Stacks &amp; Queues</h2>
+        <p>Tuntun lists are dynamic arrays that also serve as <strong>Stacks (LIFO)</strong> and <strong>Queues (FIFO)</strong> using built-in keywords:</p>
+        <ul class="styled-list">
+          <li><code>append &lt;val&gt; to &lt;list&gt;</code> — push to the end</li>
+          <li><code>prepend &lt;val&gt; to &lt;list&gt;</code> — insert at the front</li>
+          <li><code>pop from &lt;list&gt;</code> — remove &amp; return the last item (Stack LIFO)</li>
+          <li><code>dequeue from &lt;list&gt;</code> — remove &amp; return the first item (Queue FIFO)</li>
+          <li><code>get item &lt;idx&gt; from &lt;list&gt;</code> / <code>set item &lt;idx&gt; of &lt;list&gt; to &lt;val&gt;</code></li>
+          <li><code>length of &lt;list&gt;</code>, <code>sort &lt;list&gt;</code>, <code>reverse &lt;list&gt;</code></li>
+        </ul>
+
+        <div class="code-card" data-runnable>
+          <div class="code-header">
+            <span class="code-lang">Tuntun (.tun) — Lists, Stacks, Queues &amp; Sorting</span>
+            <div class="code-actions">
+              <button type="button" class="btn-code btn-copy">Copy</button>
+              <button type="button" class="btn-code btn-run">▶ Run</button>
+            </div>
+          </div>
+          <pre class="code-block"><code class="language-tuntun" contenteditable="true" spellcheck="false">start
+  set stack to [1, 2]
+  append 3 to stack
+  prepend 0 to stack
+  print pop from stack
+  print dequeue from stack
+
+  set nums to [42, 7, 19, 3]
+  sort nums
+  print nums
+  reverse nums
+  print nums
+end</code></pre>
+          <div class="code-output hidden">
+            <div class="output-label">Output</div>
+            <pre class="output-pre"></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 12: Hash Maps -->
+      <section id="hash-maps" tabindex="-1" class="tutorial-section">
+        <h2>11. Hash Maps (Dictionaries)</h2>
+        <p>Create key-value dictionaries with <code>{}</code>, insert entries with <code>put ... as ... in ...</code>, retrieve values with <code>get ... from ...</code>, and check membership with <code>has ... in ...</code>.</p>
+
+        <div class="code-card" data-runnable>
+          <div class="code-header">
+            <span class="code-lang">Tuntun (.tun) — Hash Maps</span>
+            <div class="code-actions">
+              <button type="button" class="btn-code btn-copy">Copy</button>
+              <button type="button" class="btn-code btn-run">▶ Run</button>
+            </div>
+          </div>
+          <pre class="code-block"><code class="language-tuntun" contenteditable="true" spellcheck="false">start
+  set scores to {}
+  put "viraj" as 100 in scores
+  put "tahir" as 95 in scores
+
+  print get "viraj" from scores
+  print has "tahir" in scores
+  print has "alice" in scores
+end</code></pre>
+          <div class="code-output hidden">
+            <div class="output-label">Output</div>
+            <pre class="output-pre"></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 13: Strings -->
+      <section id="strings" tabindex="-1" class="tutorial-section">
+        <h2>12. Advanced String Operations</h2>
+        <p>Manipulate text effortlessly with Tuntun's built-in string operations:</p>
+
+        <div tabindex="0" role="region" aria-labelledby="string-table-caption" class="table-wrapper">
+          <table class="gfg-table" data-labels="Operation,Syntax,Result">
+            <caption id="string-table-caption">Tuntun String Operations</caption>
+            <thead>
+              <tr>
+                <th>Operation</th>
+                <th>Syntax</th>
+                <th>Result</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th>Uppercase / Lowercase</th>
+                <td><code>uppercase "hello"</code>, <code>lowercase "HELLO"</code></td>
+                <td><code>"HELLO"</code>, <code>"hello"</code></td>
+              </tr>
+              <tr>
+                <th>Split &amp; Join</th>
+                <td><code>split "a,b,c" by ","</code> / <code>join ["a", "b"] with "-"</code></td>
+                <td><code>["a", "b", "c"]</code> / <code>"a-b"</code></td>
+              </tr>
+              <tr>
+                <th>Contains</th>
+                <td><code>contains "tun" in "tuntun"</code></td>
+                <td><code>true</code></td>
+              </tr>
+              <tr>
+                <th>Trim</th>
+                <td><code>trim "  hello  "</code></td>
+                <td><code>"hello"</code></td>
+              </tr>
+              <tr>
+                <th>Substring</th>
+                <td><code>substring of "hello tuntun" from 0 to 5</code></td>
+                <td><code>"hello"</code></td>
+              </tr>
+              <tr>
+                <th>Replace &amp; Find</th>
+                <td><code>replace "tuntun" with "world" in s</code> / <code>find "tuntun" in s</code></td>
+                <td><code>"hello world"</code> / <code>6</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="code-card" data-runnable>
+          <div class="code-header">
+            <span class="code-lang">Tuntun (.tun) — String Stdlib</span>
+            <div class="code-actions">
+              <button type="button" class="btn-code btn-copy">Copy</button>
+              <button type="button" class="btn-code btn-run">▶ Run</button>
+            </div>
+          </div>
+          <pre class="code-block"><code class="language-tuntun" contenteditable="true" spellcheck="false">start
+  set s to "  hello tuntun  "
+  set trimmed to trim s
+  print trimmed
+  print uppercase trimmed
+  print substring of trimmed from 0 to 5
+  print replace "tuntun" with "world" in trimmed
+  print find "tuntun" in trimmed
+
+  set parts to split "a,b,c" by ","
+  print join parts with "-"
+end</code></pre>
+          <div class="code-output hidden">
+            <div class="output-label">Output</div>
+            <pre class="output-pre"></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 14: File I/O -->
+      <section id="file-io" tabindex="-1" class="tutorial-section">
+        <h2>13. File Input &amp; Output</h2>
+        <p>When running on the JVM via <code>tuntun.bat</code>, Tuntun can read and write local files directly:</p>
+
+        <div class="code-card">
+          <div class="code-header">
+            <span class="code-lang">Tuntun (.tun) — Local File I/O (JVM)</span>
+            <div class="code-actions">
+              <button type="button" class="btn-code btn-copy">Copy</button>
+            </div>
+          </div>
+          <pre class="code-block"><code class="language-tuntun">start
+  write "Hello Tuntun!" to file "notes.txt"
+  read file "notes.txt" into content
+  print content
+end</code></pre>
+        </div>
+      </section>
+
+      <!-- Section 15: Canvas UI -->
+      <section id="canvas-ui" tabindex="-1" class="tutorial-section">
+        <h2>14. Canvas Graphics UI (<code>fix a word</code>)</h2>
+        <p>Draw text at <code>(x, y)</code> coordinates in a Java Swing window locally — or onto an HTML5 Canvas right here in the browser!</p>
+
+        <div class="code-card" data-runnable data-has-canvas="true">
+          <div class="code-header">
+            <span class="code-lang">Tuntun (.tun) — Canvas Drawing</span>
+            <div class="code-actions">
+              <button type="button" class="btn-code btn-copy">Copy</button>
+              <button type="button" class="btn-code btn-run">▶ Run</button>
+            </div>
+          </div>
+          <pre class="code-block"><code class="language-tuntun" contenteditable="true" spellcheck="false">start
+  fix a word "Hello Tuntun!" at 140, 80
+  fix a word "Running in Browser Canvas" at 100, 130
+  print "Rendered on Canvas!"
+end</code></pre>
+          <div class="code-output hidden">
+            <div class="output-label">Output &amp; Canvas</div>
+            <pre class="output-pre"></pre>
+            <canvas class="inline-canvas hidden" width="480" height="180"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 16: CLI & VS Code -->
+      <section id="cli-vscode" tabindex="-1" class="tutorial-section">
+        <h2>15. Running Tuntun Locally (CLI, VS Code &amp; Online Compiler)</h2>
+        <p>You can run Tuntun programs on your machine (requires <strong>Java 17+</strong>), inside VS Code with syntax highlighting, or in the standalone Online Compiler:</p>
+
+        <div class="code-card">
+          <div class="code-header">
+            <span class="code-lang">PowerShell — Local CLI</span>
+            <div class="code-actions">
+              <button type="button" class="btn-code btn-copy">Copy</button>
+            </div>
+          </div>
+          <pre class="code-block"><code># Compile / check syntax
+.\tuntun.bat compile examples\hello.tun
+
+# Run a .tun program
+.\tuntun.bat run examples\hello.tun
+
+# Run automated test suite
+.\test.bat</code></pre>
+        </div>
+
+        <div class="gfg-callout gfg-callout-green">
+          <div class="callout-title">VS Code Extension &amp; Online Compiler</div>
+          <ul>
+            <li><strong>VS Code:</strong> Install the bundled extension in <code>vscode-tuntun/</code> for <code>.tun</code> syntax highlighting and file icons, then press <code>Ctrl + Shift + B</code> to compile and run.</li>
+            <li><strong>Online Compiler:</strong> Launch the full-screen editor in <a href="../online complier/index.html">online complier/index.html</a> for multi-line editing, custom input, and canvas mode.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Section 17: Interactive Quiz -->
+      <section id="quiz" tabindex="-1" class="tutorial-section">
+        <h2>16. Check Your Understanding (Quick Quiz)</h2>
+        <p>Test what you've learned about Tuntun syntax and data structures:</p>
+
+        <div class="quiz-container" id="quizContainer">
+          <div class="quiz-question" data-answer="1">
+            <p class="q-title">1. How must every Tuntun program begin and end?</p>
+            <div class="q-options">
+              <button type="button" class="q-opt" data-idx="0"><code>begin</code> ... <code>finish</code></button>
+              <button type="button" class="q-opt" data-idx="1"><code>start</code> ... <code>end</code></button>
+              <button type="button" class="q-opt" data-idx="2"><code>main()</code> { ... }</button>
+            </div>
+            <p class="q-feedback" aria-live="polite"></p>
+          </div>
+
+          <div class="quiz-question" data-answer="2">
+            <p class="q-title">2. What does <code>subtract 3 from 10</code> evaluate to?</p>
+            <div class="q-options">
+              <button type="button" class="q-opt" data-idx="0"><code>-7</code></button>
+              <button type="button" class="q-opt" data-idx="1"><code>13</code></button>
+              <button type="button" class="q-opt" data-idx="2"><code>7</code></button>
+            </div>
+            <p class="q-feedback" aria-live="polite"></p>
+          </div>
+
+          <div class="quiz-question" data-answer="0">
+            <p class="q-title">3. Which keyword removes and returns the <em>first</em> item from a list (FIFO Queue)?</p>
+            <div class="q-options">
+              <button type="button" class="q-opt" data-idx="0"><code>dequeue from list</code></button>
+              <button type="button" class="q-opt" data-idx="1"><code>pop from list</code></button>
+              <button type="button" class="q-opt" data-idx="2"><code>prepend to list</code></button>
+            </div>
+            <p class="q-feedback" aria-live="polite"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bottom CTA -->
+      <div class="bottom-cta">
+        <div>
+          <h3>Ready to write your own Tuntun programs?</h3>
+          <p>Open the full-screen Tuntun Online Compiler with line numbers, custom input, and canvas support.</p>
+        </div>
+        <a class="compiler-cta" href="../online complier/index.html">Open Online Compiler →</a>
+      </div>
+    </main>
+
+    <!-- RIGHT SIDEBAR: Table of Contents (Scrollspy) -->
+    <aside class="right-toc" aria-label="On this page">
+      <div class="toc-card">
+        <div class="toc-title">In This Article</div>
+        <nav class="toc-nav" id="tocNav" aria-label="Article table of contents">
+          <a href="#introduction">Introduction</a>
+          <a href="#core-rules">1. Core Rules</a>
+          <a href="#hello-fizzbuzz">2. FizzBuzz Example</a>
+          <a href="#variables-types">3. Variables &amp; Types</a>
+          <a href="#input-output">4. Input, Output &amp; Convert</a>
+          <a href="#math-arithmetic">5. Math &amp; Arithmetic</a>
+          <a href="#comparisons-logic">6. Comparisons &amp; Logic</a>
+          <a href="#conditionals">7. Conditionals</a>
+          <a href="#loops">8. Loops</a>
+          <a href="#functions-recursion">9. Functions &amp; Recursion</a>
+          <a href="#lists-stacks-queues">10. Lists, Stacks &amp; Queues</a>
+          <a href="#hash-maps">11. Hash Maps</a>
+          <a href="#strings">12. String Operations</a>
+          <a href="#file-io">13. File I/O</a>
+          <a href="#canvas-ui">14. Canvas UI</a>
+          <a href="#cli-vscode">15. CLI &amp; VS Code</a>
+          <a href="#quiz">16. Practice Quiz</a>
+        </nav>
+      </div>
+
+      <div class="toc-card promo-card">
+        <div class="toc-title">Run Locally</div>
+        <p class="promo-text">Compile and execute <code>.tun</code> files on Java 17+:</p>
+        <code class="promo-cmd">.\tuntun.bat run examples\hello.tun</code>
+        <a class="promo-link" href="../HANDBOOK.md">View HANDBOOK.md →</a>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span><strong>Tuntun Programming Language</strong> — Open Source Documentation &amp; Interactive Tutorial</span>
+      <div class="footer-links">
+        <a href="../README.md">README</a>
+        <a href="../HANDBOOK.md">Handbook</a>
+        <a href="../online complier/index.html">Online Compiler</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="tuntun-runner.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
