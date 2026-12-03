@@ -46,8 +46,20 @@
 }
 
 html {
-  scroll-behavior: smooth;
   scroll-padding-top: var(--sticky-top);
+}
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
 }
 
 body {
@@ -348,48 +360,125 @@ a:hover {
   color: var(--text-muted);
 }
 
-/* Theme Toggle */
+/* Interactive Theme Toggle Switch */
 .theme-toggle {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  padding: 0.42rem;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--bg-surface);
-  color: var(--text-primary);
+  padding: 0;
+  border: 0;
+  background: transparent;
   cursor: pointer;
+  border-radius: 999px;
 }
 
-.theme-toggle:hover {
+.switch-track {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  inline-size: 56px;
+  block-size: 28px;
+  padding-inline: 6px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--tuntun-warm-soft);
+  transition: background-color 0.25s ease, border-color 0.25s ease;
+}
+
+.theme-toggle:hover .switch-track {
   border-color: var(--gfg-green);
 }
 
-/* Show/hide sun vs moon based on effective color scheme */
-.theme-icon-light,
-.theme-label-light {
-  display: none;
+.switch-icon {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 16px;
+  block-size: 16px;
+  transition: color 0.25s ease, opacity 0.25s ease;
+}
+
+.switch-sun {
+  color: #b45309;
+}
+
+.switch-moon {
+  color: var(--text-muted);
+  opacity: 0.65;
+}
+
+.switch-thumb {
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-start: 2px;
+  inline-size: 22px;
+  block-size: 22px;
+  border-radius: 50%;
+  background: var(--tuntun-gold);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.25s ease;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-icon-dark,
-  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-label-dark {
-    display: none;
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .switch-track {
+    background: var(--gfg-green-soft);
   }
-  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-icon-light,
-  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-label-light {
-    display: inline-flex;
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .switch-thumb {
+    transform: translateX(28px);
+    background: var(--gfg-green);
+  }
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .switch-sun {
+    color: var(--text-muted);
+    opacity: 0.65;
+  }
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .switch-moon {
+    color: #ffffff;
+    opacity: 1;
   }
 }
 
-:root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-icon-dark,
-:root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-label-dark {
-  display: none;
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .switch-track {
+  background: var(--gfg-green-soft);
 }
 
-:root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-icon-light,
-:root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-label-light {
-  display: inline-flex;
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .switch-thumb {
+  transform: translateX(28px);
+  background: var(--gfg-green);
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .switch-sun {
+  color: var(--text-muted);
+  opacity: 0.65;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .switch-moon {
+  color: #ffffff;
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switch-thumb,
+  .switch-track,
+  .switch-icon {
+    transition: none;
+  }
+}
+
+/* Circular View Transition for Theme Switching */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
 }
 
 .compiler-cta {
@@ -856,6 +945,29 @@ code {
   .copy-tip {
     transition: opacity 0.01ms;
   }
+  .reveal-on-scroll {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+/* ========================
+   SCROLL REVEAL ANIMATION
+   ======================== */
+.reveal-on-scroll {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.reveal-on-scroll.is-revealed {
+  opacity: 1;
+  transform: translateY(0);
+  will-change: auto;
 }
 
 .btn-copy {

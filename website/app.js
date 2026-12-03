@@ -68,25 +68,73 @@
     return darkQuery.matches ? "dark" : "light";
   }
 
+  function syncSwitchState() {
+    if (themeToggle) {
+      themeToggle.setAttribute("aria-checked", String(getRenderedScheme() === "dark"));
+    }
+  }
+
   if (themeToggle && colorSchemeMeta) {
+    syncSwitchState();
+
     themeToggle.addEventListener("click", () => {
       const target = getRenderedScheme() === "dark" ? "light" : "dark";
       const system = darkQuery.matches ? "dark" : "light";
-      try {
-        if (target === system) {
-          localStorage.removeItem("color-scheme");
-        } else {
-          localStorage.setItem("color-scheme", target);
-        }
-      } catch (_) {}
-      colorSchemeMeta.content = target === system ? "light dark" : target;
+
+      const applyTheme = () => {
+        try {
+          if (target === system) {
+            localStorage.removeItem("color-scheme");
+          } else {
+            localStorage.setItem("color-scheme", target);
+          }
+        } catch (_) {}
+        colorSchemeMeta.content = target === system ? "light dark" : target;
+        syncSwitchState();
+      };
+
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (typeof document.startViewTransition !== "function" || reduceMotion) {
+        applyTheme();
+        return;
+      }
+
+      const rect = themeToggle.getBoundingClientRect();
+      const x = rect.left + rect.width / 2;
+      const y = rect.top + rect.height / 2;
+      const endRadius = Math.hypot(
+        Math.max(x, window.innerWidth - x),
+        Math.max(y, window.innerHeight - y)
+      );
+
+      const transition = document.startViewTransition(applyTheme);
+      transition.ready
+        .then(() => {
+          document.documentElement.animate(
+            {
+              clipPath: [
+                `circle(0px at ${x}px ${y}px)`,
+                `circle(${endRadius}px at ${x}px ${y}px)`
+              ]
+            },
+            {
+              duration: 650,
+              easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+              pseudoElement: "::view-transition-new(root)"
+            }
+          );
+        })
+        .catch(() => {});
     });
 
     window.addEventListener("storage", (e) => {
       if (e.key === "color-scheme") {
         colorSchemeMeta.content = e.newValue ?? "light dark";
+        syncSwitchState();
       }
     });
+
+    darkQuery.addEventListener("change", syncSwitchState);
   }
 
   // =========================================
@@ -195,6 +243,86 @@
 
   window.addEventListener("scroll", updateReadingProgress, { passive: true });
   updateReadingProgress();
+
+  // =========================================
+  // 4B. LENIS BUTTER-SMOOTH SCROLLING
+  // =========================================
+  const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let lenis = null;
+
+  if (typeof window.Lenis === "function" && !prefersReducedMotion) {
+    lenis = new window.Lenis({
+      duration: 1.15,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      smoothWheel: true,
+      touchMultiplier: 1.5
+    });
+
+    lenis.on("scroll", updateReadingProgress);
+
+    function raf(time) {
+      lenis.raf(time);
+      requestAnimationFrame(raf);
+    }
+    requestAnimationFrame(raf);
+
+    // Smooth anchor navigation with sticky header + topic-strip offset
+    document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
+      anchor.addEventListener("click", (e) => {
+        const hash = anchor.getAttribute("href");
+        if (!hash || hash === "#") return;
+        const target = document.querySelector(hash);
+        if (!target) return;
+        e.preventDefault();
+        lenis.scrollTo(target, {
+          offset: -120,
+          duration: 1.1,
+          onComplete: () => {
+            if (history.replaceState) {
+              history.replaceState(null, "", hash);
+            }
+          }
+        });
+      });
+    });
+  }
+
+  // =========================================
+  // 4C. SLOW SCROLL TEXT REVEAL
+  // =========================================
+  const revealTargets = document.querySelectorAll(
+    ".article-main .tutorial-section > h2, " +
+    ".article-main .tutorial-section > p:not(.lead), " +
+    ".article-main .tutorial-section > .styled-list, " +
+    ".article-main .tutorial-section > .gfg-callout, " +
+    ".article-main .tutorial-section > .code-card, " +
+    ".article-main .tutorial-section > .table-wrapper, " +
+    ".article-main .tutorial-section > .two-col-cards, " +
+    ".article-main .quiz-question, " +
+    ".article-main .bottom-cta"
+  );
+
+  if (revealTargets.length > 0) {
+    if (prefersReducedMotion || typeof IntersectionObserver === "undefined") {
+      revealTargets.forEach((el) => el.classList.add("is-revealed"));
+    } else {
+      revealTargets.forEach((el) => el.classList.add("reveal-on-scroll"));
+
+      const revealObserver = new IntersectionObserver(
+        (entries, obs) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add("is-revealed");
+              obs.unobserve(entry.target);
+            }
+          }
+        },
+        { threshold: 0.08, rootMargin: "0px 0px -36px 0px" }
+      );
+
+      revealTargets.forEach((el) => revealObserver.observe(el));
+    }
+  }
 
   // =========================================
   // 5. COPY BUTTONS (modern-web-guidance copy-button + legacy fallback)
