@@ -47,7 +47,10 @@ const KEYWORDS = new Set([
   "define", "return", "true", "false",
   "append", "prepend", "pop", "dequeue", "get", "item", "length",
   "put", "as", "has", "sort", "reverse",
-  "uppercase", "lowercase", "split", "join", "with", "contains"
+  "uppercase", "lowercase", "split", "join", "with", "contains",
+  "convert", "integer", "decimal", "text",
+  "power", "square", "root", "absolute", "round", "floor", "ceiling", "minimum", "maximum",
+  "trim", "substring", "replace", "find"
 ]);
 
 function tokenize(source) {
@@ -78,9 +81,10 @@ function tokenize(source) {
       tokens.push({ type: "STRING", lexeme: str, literal: str, line, col: startCol });
       continue;
     }
-    if (/[0-9]/.test(c)) {
+    if (/[0-9]/.test(c) || (c === "-" && /[0-9]/.test(source[i + 1]))) {
       const startCol = col;
       let num = "";
+      if (c === "-") { num += source[i++]; col++; }
       while (i < source.length && /[0-9.]/.test(source[i])) { num += source[i++]; col++; }
       tokens.push({ type: "NUMBER", lexeme: num, literal: Number(num), line, col: startCol });
       continue;
@@ -122,7 +126,7 @@ class Parser {
   }
   skipNL() { while (this.match("NEWLINE")) {} }
   consumeVar(msg) {
-    if (this.check("IDENTIFIER") || this.check("A")) return this.advance();
+    if (this.check("IDENTIFIER") || this.check("A") || this.check("ITEM") || this.check("SQUARE")) return this.advance();
     const p = this.peek();
     throw new Error(`Parse Error at ${p.line}:${p.col}: ${msg}`);
   }
@@ -169,10 +173,26 @@ class Parser {
       return { type: "FixWord", text, x, y };
     }
     if (this.match("ASK")) {
+      let targetType = "auto";
+      if (this.match("INTEGER")) targetType = "integer";
+      else if (this.match("DECIMAL")) targetType = "decimal";
+      else if (this.match("TEXT")) targetType = "string";
       const prompt = this.expr();
       this.consume("INTO", "Expected 'into' after ask prompt.");
       const name = this.consumeVar("Expected variable name.").lexeme;
-      return { type: "Ask", prompt, name };
+      return { type: "Ask", prompt, name, targetType };
+    }
+    if (this.match("CONVERT")) {
+      const name = this.consumeVar("Expected variable name.").lexeme;
+      this.consume("TO", "Expected 'to'.");
+      let targetType = "string";
+      if (this.match("INTEGER")) targetType = "integer";
+      else if (this.match("DECIMAL")) targetType = "decimal";
+      else if (this.match("TEXT")) targetType = "string";
+      else if (this.check("IDENTIFIER") && (this.peek().lexeme === "string" || this.peek().lexeme === "boolean")) {
+        targetType = this.advance().lexeme;
+      } else throw new Error("Parse Error: Expected target type.");
+      return { type: "Convert", name, targetType };
     }
     if (this.match("IF")) {
       const cond = this.expr();
@@ -183,8 +203,19 @@ class Parser {
       let elseB = null;
       if (this.match("ELSE")) {
         this.skipNL();
-        this.consume("{", "Expected '{' after 'else'.");
-        elseB = this.block();
+        if (this.match("IF")) {
+          const elifCond = this.expr();
+          this.skipNL();
+          this.consume("{", "Expected '{' after else if.");
+          const elifThen = this.block();
+          this.skipNL();
+          let elifElse = null;
+          if (this.match("ELSE")) { this.skipNL(); this.consume("{", "Expected '{'."); elifElse = this.block(); }
+          elseB = [{ type: "If", cond: elifCond, thenB: elifThen, elseB: elifElse }];
+        } else {
+          this.consume("{", "Expected '{' after 'else'.");
+          elseB = this.block();
+        }
       }
       return { type: "If", cond, thenB, elseB };
     }
@@ -288,10 +319,17 @@ class Parser {
     const left = this.arith();
     if (this.match("IS")) {
       let op;
-      if (this.match("GREATER")) { this.consume("THAN", "Expected 'than'."); op = ">"; }
-      else if (this.match("LESS")) { this.consume("THAN", "Expected 'than'."); op = "<"; }
-      else if (this.match("EQUAL")) { this.consume("TO", "Expected 'to'."); op = "=="; }
-      else throw new Error("Parse Error: Expected 'greater than', 'less than', or 'equal to'.");
+      if (this.match("NOT")) { this.consume("EQUAL", "Expected 'equal'."); this.consume("TO", "Expected 'to'."); op = "!="; }
+      else if (this.match("GREATER")) {
+        this.consume("THAN", "Expected 'than'.");
+        if (this.match("OR")) { this.consume("EQUAL", "Expected 'equal'."); this.consume("TO", "Expected 'to'."); op = ">="; }
+        else op = ">";
+      } else if (this.match("LESS")) {
+        this.consume("THAN", "Expected 'than'.");
+        if (this.match("OR")) { this.consume("EQUAL", "Expected 'equal'."); this.consume("TO", "Expected 'to'."); op = "<="; }
+        else op = "<";
+      } else if (this.match("EQUAL")) { this.consume("TO", "Expected 'to'."); op = "=="; }
+      else throw new Error("Parse Error: Expected comparison after 'is'.");
       return { type: "Cmp", op, left, right: this.arith() };
     }
     return left;

@@ -3,6 +3,10 @@ if "%~1"=="" (
     echo Usage: tuntun ^<compile^|run^> ^<file.tun^>
     exit /b 1
 )
+if "%~1"=="repl" (
+    java -jar "%~dp0tuntun.jar" repl
+    exit /b %errorlevel%
+)
 if "%~2"=="" (
     echo Usage: tuntun ^<compile^|run^> ^<file.tun^>
     exit /b 1

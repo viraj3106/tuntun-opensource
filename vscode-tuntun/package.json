@@ -1,5 +1,6 @@
 {
   "name": "tuntun-lang",
+  "publisher": "viraj3106",
   "displayName": "Tuntun Language",
   "description": "Syntax highlighting for the Tuntun natural-language programming language (.tun)",
   "version": "0.1.0",
@@ -10,6 +11,10 @@
       "id": "tuntun",
       "aliases": ["Tuntun", "tuntun"],
       "extensions": [".tun"],
+      "icon": {
+        "light": "./icons/tuntun-icon.png",
+        "dark": "./icons/tuntun-icon.png"
+      },
       "configuration": "./language-configuration.json"
     }],
     "grammars": [{
@@ -21,6 +26,10 @@
       "id": "tuntun-icons",
       "label": "Tuntun File Icons",
       "path": "./icons/tuntun-icon-theme.json"
+    }],
+    "snippets": [{
+      "language": "tuntun",
+      "path": "./snippets/tuntun.json"
     }]
   }
 }

@@ -3,9 +3,10 @@
   "patterns": [
     { "name": "comment.line.number-sign.tuntun", "match": "(#|//).*$" },
     { "name": "string.quoted.double.tuntun", "begin": "\"", "end": "\"" },
-    { "name": "constant.numeric.tuntun", "match": "\\b[0-9]+(\\.[0-9]+)?\\b" },
+    { "name": "constant.numeric.tuntun", "match": "-?\\b[0-9]+(\\.[0-9]+)?\\b" },
     { "name": "constant.language.boolean.tuntun", "match": "\\b(true|false)\\b" },
-    { "name": "keyword.control.tuntun", "match": "\\b(start|end|if|else|repeat|times|for|each|in|define|return)\\b" },
-    { "name": "keyword.other.tuntun", "match": "\\b(set|to|print|fix|word|at|ask|into|read|write|file|add|and|subtract|from|multiply|by|divide|is|greater|less|equal|than)\\b" }
+    { "name": "keyword.control.tuntun", "match": "\\b(start|end|if|else|while|break|continue|repeat|times|for|each|in|define|return)\\b" },
+    { "name": "support.type.tuntun", "match": "\\b(integer|decimal|text|string|boolean)\\b" },
+    { "name": "keyword.other.tuntun", "match": "\\b(set|to|print|fix|a|word|at|ask|into|read|write|file|convert|add|and|subtract|from|multiply|by|divide|remainder|of|divided|power|square|root|absolute|round|floor|ceiling|minimum|maximum|is|not|greater|less|equal|than|or|append|prepend|pop|dequeue|get|item|length|put|as|has|sort|reverse|uppercase|lowercase|trim|substring|replace|find|split|join|with|contains)\\b" }
   ]
 }
