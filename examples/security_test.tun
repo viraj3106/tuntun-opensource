@@ -1,0 +1,20 @@
+start
+  # 1. try / catch division by zero
+  try {
+    set x to divide 10 by 0
+  } catch err {
+    print err
+  }
+
+  # 2. Path traversal security guard
+  try {
+    read file "../../Windows/win.ini" into secret
+  } catch sec_err {
+    print sec_err
+  }
+
+  # 3. Random & Date/Time
+  print random between 1 and 100
+  print current date
+  print current time
+end

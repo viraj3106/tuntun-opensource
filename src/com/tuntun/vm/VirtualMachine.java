@@ -16,8 +16,19 @@ public class VirtualMachine {
     private final Deque<Object> stack = new ArrayDeque<>();
     private final Deque<Integer> callStack = new ArrayDeque<>();
     private final Deque<Map<String, Object>> localScopes = new ArrayDeque<>();
+    private final Deque<Integer> tryCatchStack = new ArrayDeque<>();
     private final Map<String, Object> globals = new HashMap<>();
     private final CanvasWindow canvas = new CanvasWindow();
+    private static final int MAX_CALL_DEPTH = 1000;
+
+    private java.nio.file.Path resolveSafePath(String rawPath) {
+        java.nio.file.Path base = java.nio.file.Path.of("").toAbsolutePath().normalize();
+        java.nio.file.Path target = base.resolve(rawPath).normalize();
+        if (!target.startsWith(base)) {
+            throw new RuntimeException("Security Error: Access denied outside workspace: '" + rawPath + "'");
+        }
+        return target;
+    }
 
     private Object loadVar(String name) {
         if (!localScopes.isEmpty() && localScopes.peek().containsKey(name)) {
@@ -43,6 +54,7 @@ public class VirtualMachine {
 
         while (ip < code.size()) {
             Instruction instr = code.get(ip++);
+            try {
             switch (instr.op()) {
                 case CONST -> stack.push(instr.operand());
                 case LOAD -> stack.push(loadVar((String) instr.operand()));
@@ -338,6 +350,9 @@ public class VirtualMachine {
                     }
                 }
                 case CALL -> {
+                    if (callStack.size() >= MAX_CALL_DEPTH) {
+                        throw new RuntimeException("Security Error: Maximum recursion depth (" + MAX_CALL_DEPTH + ") exceeded.");
+                    }
                     String fnName = (String) instr.operand();
                     Chunk.FunctionInfo fn = chunk.getFunction(fnName);
                     if (fn == null) {
@@ -388,8 +403,8 @@ public class VirtualMachine {
                 case READ_FILE -> {
                     String path = String.valueOf(stack.pop());
                     try {
-                        String content = java.nio.file.Files.readString(java.nio.file.Path.of(path));
-                        globals.put((String) instr.operand(), content);
+                        String content = java.nio.file.Files.readString(resolveSafePath(path));
+                        storeVar((String) instr.operand(), content);
                     } catch (java.io.IOException e) {
                         throw new RuntimeException("Runtime Error: Could not read file '" + path + "': " + e.getMessage());
                     }
@@ -398,7 +413,7 @@ public class VirtualMachine {
                     String path = String.valueOf(stack.pop());
                     String content = String.valueOf(stack.pop());
                     try {
-                        java.nio.file.Files.writeString(java.nio.file.Path.of(path), content);
+                        java.nio.file.Files.writeString(resolveSafePath(path), content);
                     } catch (java.io.IOException e) {
                         throw new RuntimeException("Runtime Error: Could not write file '" + path + "': " + e.getMessage());
                     }
@@ -423,17 +438,39 @@ public class VirtualMachine {
                 }
                 case FETCH -> {
                     String url = String.valueOf(stack.pop());
+                    if (!url.startsWith("http://") && !url.startsWith("https://")) {
+                        throw new RuntimeException("Security Error: Only http:// and https:// URLs are allowed.");
+                    }
                     try {
-                        var client = java.net.http.HttpClient.newHttpClient();
-                        var req = java.net.http.HttpRequest.newBuilder(java.net.URI.create(url)).GET().build();
+                        var client = java.net.http.HttpClient.newBuilder()
+                            .connectTimeout(java.time.Duration.ofSeconds(10)).build();
+                        var req = java.net.http.HttpRequest.newBuilder(java.net.URI.create(url))
+                            .timeout(java.time.Duration.ofSeconds(10)).GET().build();
                         var res = client.send(req, java.net.http.HttpResponse.BodyHandlers.ofString());
                         storeVar((String) instr.operand(), res.body());
                     } catch (Exception e) {
                         throw new RuntimeException("Runtime Error: Fetch failed for '" + url + "': " + e.getMessage());
                     }
                 }
+                case TRY_BEGIN -> tryCatchStack.push((int) instr.operand());
+                case TRY_END -> { if (!tryCatchStack.isEmpty()) tryCatchStack.pop(); }
+                case RANDOM_BETWEEN -> {
+                    int max = ((Number) stack.pop()).intValue();
+                    int min = ((Number) stack.pop()).intValue();
+                    stack.push(java.util.concurrent.ThreadLocalRandom.current().nextInt(min, max + 1));
+                }
+                case CURRENT_DATE -> stack.push(java.time.LocalDate.now().toString());
+                case CURRENT_TIME -> stack.push(java.time.LocalTime.now().withNano(0).toString());
                 case HALT -> {
                     return;
+                }
+            }
+            } catch (RuntimeException ex) {
+                if (!tryCatchStack.isEmpty()) {
+                    stack.push(ex.getMessage());
+                    ip = tryCatchStack.pop();
+                } else {
+                    throw ex;
                 }
             }
         }

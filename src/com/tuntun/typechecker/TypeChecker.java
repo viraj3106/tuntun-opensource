@@ -86,6 +86,11 @@ public class TypeChecker {
             case Stmt.SetColor sc -> checkExpr(sc.color());
             case Stmt.Wait w -> checkExpr(w.seconds());
             case Stmt.Fetch f -> { checkExpr(f.url()); variables.put(f.varName(), Type.STRING); }
+            case Stmt.TryCatch tc -> {
+                checkStmt(tc.tryBlock());
+                variables.put(tc.errVar(), Type.STRING);
+                checkStmt(tc.catchBlock());
+            }
             case Stmt.SetItem si -> {
                 Type idxType = checkExpr(si.index());
                 if (!idxType.isNumeric()) {
@@ -238,6 +243,8 @@ public class TypeChecker {
             case Expr.Substring s -> { checkExpr(s.target()); checkExpr(s.start()); checkExpr(s.end()); yield Type.STRING; }
             case Expr.Replace r -> { checkExpr(r.oldStr()); checkExpr(r.newStr()); checkExpr(r.target()); yield Type.STRING; }
             case Expr.Find f -> { checkExpr(f.needle()); checkExpr(f.haystack()); yield Type.INT; }
+            case Expr.RandomBetween rb -> { checkExpr(rb.min()); checkExpr(rb.max()); yield Type.INT; }
+            case Expr.CurrentDateTime ignored -> Type.STRING;
             case Expr.Split sp -> { checkExpr(sp.target()); checkExpr(sp.delim()); yield Type.LIST; }
             case Expr.Join j -> { checkExpr(j.list()); checkExpr(j.delim()); yield Type.STRING; }
             case Expr.Contains c -> { checkExpr(c.needle()); checkExpr(c.haystack()); yield Type.BOOLEAN; }

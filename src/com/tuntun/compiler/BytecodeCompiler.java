@@ -147,6 +147,16 @@ public class BytecodeCompiler {
                 compileExpr(f.url());
                 chunk.emit(OpCode.FETCH, f.varName());
             }
+            case Stmt.TryCatch tc -> {
+                int tryBegin = chunk.emit(OpCode.TRY_BEGIN, 0);
+                compileStmt(tc.tryBlock());
+                chunk.emit(OpCode.TRY_END);
+                int jumpOverCatch = chunk.emit(OpCode.JUMP, 0);
+                chunk.patch(tryBegin, chunk.size());
+                chunk.emit(OpCode.STORE, tc.errVar());
+                compileStmt(tc.catchBlock());
+                chunk.patch(jumpOverCatch, chunk.size());
+            }
             case Stmt.SetItem si -> {
                 compileExpr(si.list());
                 compileExpr(si.index());
@@ -318,6 +328,12 @@ public class BytecodeCompiler {
                 compileExpr(f.needle());
                 chunk.emit(OpCode.FIND);
             }
+            case Expr.RandomBetween rb -> {
+                compileExpr(rb.min());
+                compileExpr(rb.max());
+                chunk.emit(OpCode.RANDOM_BETWEEN);
+            }
+            case Expr.CurrentDateTime dt -> chunk.emit(dt.isDate() ? OpCode.CURRENT_DATE : OpCode.CURRENT_TIME);
             case Expr.Split sp -> {
                 compileExpr(sp.target());
                 compileExpr(sp.delim());

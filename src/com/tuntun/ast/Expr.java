@@ -22,6 +22,8 @@ public sealed interface Expr permits
     Expr.Substring,
     Expr.Replace,
     Expr.Find,
+    Expr.RandomBetween,
+    Expr.CurrentDateTime,
     Expr.Split,
     Expr.Join,
     Expr.Contains,
@@ -80,6 +82,10 @@ public sealed interface Expr permits
     record Replace(Expr oldStr, Expr newStr, Expr target, int line, int column) implements Expr {}
 
     record Find(Expr needle, Expr haystack, int line, int column) implements Expr {}
+
+    record RandomBetween(Expr min, Expr max, int line, int column) implements Expr {}
+
+    record CurrentDateTime(boolean isDate, int line, int column) implements Expr {}
 
     record Split(Expr target, Expr delim, int line, int column) implements Expr {}
 

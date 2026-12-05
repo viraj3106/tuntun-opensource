@@ -59,6 +59,7 @@ public class Parser {
         if (match(TokenType.DRAW)) return drawStatement();
         if (match(TokenType.WAIT)) return waitStatement();
         if (match(TokenType.FETCH)) return fetchStatement();
+        if (match(TokenType.TRY)) return tryCatchStatement();
         if (match(TokenType.LBRACE)) return block();
 
         if (check(TokenType.IDENTIFIER) || check(TokenType.A)) {
@@ -225,6 +226,20 @@ public class Parser {
         consume(TokenType.INTO, "Expected 'into' after URL in 'fetch'.");
         Token varName = consumeVarName("Expected variable name after 'into'.");
         return new Stmt.Fetch(url, varName.lexeme(), tok.line(), tok.column());
+    }
+
+    private Stmt tryCatchStatement() {
+        Token tok = previous();
+        skipNewlines();
+        consume(TokenType.LBRACE, "Expected '{' after 'try'.");
+        Stmt.Block tryBlock = block();
+        skipNewlines();
+        consume(TokenType.CATCH, "Expected 'catch' after try block.");
+        Token errVar = consumeVarName("Expected error variable name after 'catch'.");
+        skipNewlines();
+        consume(TokenType.LBRACE, "Expected '{' after catch variable.");
+        Stmt.Block catchBlock = block();
+        return new Stmt.TryCatch(tryBlock, errVar.lexeme(), catchBlock, tok.line(), tok.column());
     }
 
     private Stmt forEachStatement() {
@@ -563,6 +578,20 @@ public class Parser {
             consume(TokenType.IN, "Expected 'in' in 'find <x> in <y>'.");
             Expr haystack = primary();
             return new Expr.Find(needle, haystack, t.line(), t.column());
+        }
+        if (match(TokenType.RANDOM)) {
+            Token t = previous();
+            consume(TokenType.BETWEEN, "Expected 'between' after 'random'.");
+            Expr min = arithmetic();
+            consume(TokenType.AND, "Expected 'and' in 'random between <min> and <max>'.");
+            Expr max = arithmetic();
+            return new Expr.RandomBetween(min, max, t.line(), t.column());
+        }
+        if (match(TokenType.CURRENT)) {
+            Token t = previous();
+            if (match(TokenType.DATE)) return new Expr.CurrentDateTime(true, t.line(), t.column());
+            if (match(TokenType.TIME)) return new Expr.CurrentDateTime(false, t.line(), t.column());
+            throw error(peek(), "Expected 'date' or 'time' after 'current'.");
         }
         if (match(TokenType.SPLIT)) {
             Token t = previous();

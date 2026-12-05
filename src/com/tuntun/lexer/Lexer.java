@@ -94,6 +94,13 @@ public class Lexer {
         KEYWORDS.put("wait", TokenType.WAIT);
         KEYWORDS.put("seconds", TokenType.SECONDS);
         KEYWORDS.put("fetch", TokenType.FETCH);
+        KEYWORDS.put("try", TokenType.TRY);
+        KEYWORDS.put("catch", TokenType.CATCH);
+        KEYWORDS.put("random", TokenType.RANDOM);
+        KEYWORDS.put("between", TokenType.BETWEEN);
+        KEYWORDS.put("current", TokenType.CURRENT);
+        KEYWORDS.put("date", TokenType.DATE);
+        KEYWORDS.put("time", TokenType.TIME);
         KEYWORDS.put("define", TokenType.DEFINE);
         KEYWORDS.put("return", TokenType.RETURN);
         KEYWORDS.put("true", TokenType.BOOLEAN);

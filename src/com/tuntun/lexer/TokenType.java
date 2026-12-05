@@ -95,6 +95,13 @@ public enum TokenType {
     WAIT,
     SECONDS,
     FETCH,
+    TRY,
+    CATCH,
+    RANDOM,
+    BETWEEN,
+    CURRENT,
+    DATE,
+    TIME,
 
     // Functions
     DEFINE,

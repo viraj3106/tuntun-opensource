@@ -66,5 +66,10 @@ public enum OpCode {
     SET_COLOR,
     WAIT,
     FETCH,
+    TRY_BEGIN,
+    TRY_END,
+    RANDOM_BETWEEN,
+    CURRENT_DATE,
+    CURRENT_TIME,
     HALT
 }

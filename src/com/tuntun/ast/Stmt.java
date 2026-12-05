@@ -30,6 +30,7 @@ public sealed interface Stmt permits
     Stmt.SetColor,
     Stmt.Wait,
     Stmt.Fetch,
+    Stmt.TryCatch,
     Stmt.Block {
 
     record Set(String name, Expr value, int line, int column) implements Stmt {}
@@ -85,6 +86,8 @@ public sealed interface Stmt permits
     record Wait(Expr seconds, int line, int column) implements Stmt {}
 
     record Fetch(Expr url, String varName, int line, int column) implements Stmt {}
+
+    record TryCatch(Stmt.Block tryBlock, String errVar, Stmt.Block catchBlock, int line, int column) implements Stmt {}
 
     record Block(List<Stmt> statements) implements Stmt {}
 }
