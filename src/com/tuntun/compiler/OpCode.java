@@ -61,5 +61,10 @@ public enum OpCode {
     CONVERT,
     READ_FILE,
     WRITE_FILE,
+    DRAW_CIRCLE,
+    DRAW_BOX,
+    SET_COLOR,
+    WAIT,
+    FETCH,
     HALT
 }
