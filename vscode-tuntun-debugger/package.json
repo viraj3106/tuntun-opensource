@@ -1,0 +1,24 @@
+{
+  "name": "tuntun-debugger",
+  "publisher": "viraj3106",
+  "displayName": "Tuntun Debugger",
+  "description": "Debugger and F5 runner for the Tuntun programming language (.tun)",
+  "version": "0.1.0",
+  "license": "MIT",
+  "icon": "icons/tuntun-icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/viraj3106/tuntun-opensource"
+  },
+  "engines": { "vscode": "^1.80.0" },
+  "categories": ["Debuggers"],
+  "activationEvents": ["onLanguage:tuntun", "onDebug"],
+  "main": "./extension.js",
+  "contributes": {
+    "debuggers": [{
+      "type": "tuntun",
+      "label": "Tuntun",
+      "languages": ["tuntun"]
+    }]
+  }
+}

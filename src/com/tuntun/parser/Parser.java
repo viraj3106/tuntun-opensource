@@ -56,6 +56,9 @@ public class Parser {
         if (match(TokenType.PUT)) return putStatement();
         if (match(TokenType.SORT)) return new Stmt.Sort(primary(), previous().line(), previous().column());
         if (match(TokenType.REVERSE)) return new Stmt.Reverse(primary(), previous().line(), previous().column());
+        if (match(TokenType.DRAW)) return drawStatement();
+        if (match(TokenType.WAIT)) return waitStatement();
+        if (match(TokenType.FETCH)) return fetchStatement();
         if (match(TokenType.LBRACE)) return block();
 
         if (check(TokenType.IDENTIFIER) || check(TokenType.A)) {
@@ -76,6 +79,10 @@ public class Parser {
 
     private Stmt setStatement() {
         Token setTok = previous();
+        if (match(TokenType.COLOR)) {
+            consume(TokenType.TO, "Expected 'to' after 'set color'.");
+            return new Stmt.SetColor(expression(), setTok.line(), setTok.column());
+        }
         if (match(TokenType.ITEM)) {
             Expr index = expression();
             consume(TokenType.OF, "Expected 'of' after item index.");
@@ -178,6 +185,46 @@ public class Parser {
         consume(TokenType.IN, "Expected 'in' after value in 'put'.");
         Expr map = primary();
         return new Stmt.Put(key, value, map, tok.line(), tok.column());
+    }
+
+    private Stmt drawStatement() {
+        Token tok = previous();
+        if (match(TokenType.CIRCLE)) {
+            consume(TokenType.AT, "Expected 'at' after 'draw circle'.");
+            Expr x = expression();
+            consume(TokenType.COMMA, "Expected ',' between x and y.");
+            Expr y = expression();
+            consume(TokenType.SIZE, "Expected 'size' after coordinates.");
+            Expr size = expression();
+            return new Stmt.DrawCircle(x, y, size, tok.line(), tok.column());
+        }
+        if (match(TokenType.BOX)) {
+            consume(TokenType.AT, "Expected 'at' after 'draw box'.");
+            Expr x = expression();
+            consume(TokenType.COMMA, "Expected ',' between x and y.");
+            Expr y = expression();
+            consume(TokenType.SIZE, "Expected 'size' after coordinates.");
+            Expr w = expression();
+            consume(TokenType.COMMA, "Expected ',' between width and height.");
+            Expr h = expression();
+            return new Stmt.DrawBox(x, y, w, h, tok.line(), tok.column());
+        }
+        throw error(peek(), "Expected 'circle' or 'box' after 'draw'.");
+    }
+
+    private Stmt waitStatement() {
+        Token tok = previous();
+        Expr sec = expression();
+        consume(TokenType.SECONDS, "Expected 'seconds' after wait duration.");
+        return new Stmt.Wait(sec, tok.line(), tok.column());
+    }
+
+    private Stmt fetchStatement() {
+        Token tok = previous();
+        Expr url = expression();
+        consume(TokenType.INTO, "Expected 'into' after URL in 'fetch'.");
+        Token varName = consumeVarName("Expected variable name after 'into'.");
+        return new Stmt.Fetch(url, varName.lexeme(), tok.line(), tok.column());
     }
 
     private Stmt forEachStatement() {

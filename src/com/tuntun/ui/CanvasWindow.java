@@ -6,16 +6,48 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class CanvasWindow {
-    private record DrawnWord(String text, int x, int y) {}
+    private sealed interface Shape permits DrawnWord, DrawnCircle, DrawnBox {}
+    private record DrawnWord(String text, int x, int y, Color color) implements Shape {}
+    private record DrawnCircle(int x, int y, int size, Color color) implements Shape {}
+    private record DrawnBox(int x, int y, int w, int h, Color color) implements Shape {}
 
-    private final List<DrawnWord> words = new ArrayList<>();
+    private final List<Shape> shapes = new ArrayList<>();
+    private Color currentColor = Color.BLACK;
     private JFrame frame;
     private JPanel panel;
 
+    public void setColor(String name) {
+        currentColor = switch (name.toLowerCase()) {
+            case "red" -> Color.RED;
+            case "blue" -> new Color(56, 189, 248);
+            case "green" -> new Color(34, 197, 94);
+            case "yellow" -> Color.YELLOW;
+            case "orange" -> Color.ORANGE;
+            case "purple" -> new Color(168, 85, 247);
+            case "white" -> Color.WHITE;
+            default -> {
+                try { yield Color.decode(name); }
+                catch (Exception e) { yield Color.BLACK; }
+            }
+        };
+    }
+
     public void fixWord(String text, int x, int y) {
+        addShape(new DrawnWord(text, x, y, currentColor));
+    }
+
+    public void drawCircle(int x, int y, int size) {
+        addShape(new DrawnCircle(x, y, size, currentColor));
+    }
+
+    public void drawBox(int x, int y, int w, int h) {
+        addShape(new DrawnBox(x, y, w, h, currentColor));
+    }
+
+    private void addShape(Shape s) {
         SwingUtilities.invokeLater(() -> {
             ensureWindow();
-            words.add(new DrawnWord(text, x, y));
+            shapes.add(s);
             panel.repaint();
         });
     }
@@ -30,11 +62,14 @@ public class CanvasWindow {
             protected void paintComponent(Graphics g) {
                 super.paintComponent(g);
                 Graphics2D g2 = (Graphics2D) g;
-                g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 g2.setFont(new Font("SansSerif", Font.BOLD, 18));
-                g2.setColor(Color.BLACK);
-                for (DrawnWord w : words) {
-                    g2.drawString(w.text(), w.x(), w.y());
+                for (Shape s : shapes) {
+                    switch (s) {
+                        case DrawnWord w -> { g2.setColor(w.color()); g2.drawString(w.text(), w.x(), w.y()); }
+                        case DrawnCircle c -> { g2.setColor(c.color()); g2.fillOval(c.x(), c.y(), c.size(), c.size()); }
+                        case DrawnBox b -> { g2.setColor(b.color()); g2.fillRect(b.x(), b.y(), b.w(), b.h()); }
+                    }
                 }
             }
         };

@@ -87,6 +87,14 @@ public enum TokenType {
     DECIMAL,
     TEXT,
     TYPE,
+    DRAW,
+    CIRCLE,
+    BOX,
+    SIZE,
+    COLOR,
+    WAIT,
+    SECONDS,
+    FETCH,
 
     // Functions
     DEFINE,

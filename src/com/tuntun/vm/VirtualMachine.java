@@ -403,6 +403,35 @@ public class VirtualMachine {
                         throw new RuntimeException("Runtime Error: Could not write file '" + path + "': " + e.getMessage());
                     }
                 }
+                case DRAW_CIRCLE -> {
+                    int size = ((Number) stack.pop()).intValue();
+                    int y = ((Number) stack.pop()).intValue();
+                    int x = ((Number) stack.pop()).intValue();
+                    canvas.drawCircle(x, y, size);
+                }
+                case DRAW_BOX -> {
+                    int h = ((Number) stack.pop()).intValue();
+                    int w = ((Number) stack.pop()).intValue();
+                    int y = ((Number) stack.pop()).intValue();
+                    int x = ((Number) stack.pop()).intValue();
+                    canvas.drawBox(x, y, w, h);
+                }
+                case SET_COLOR -> canvas.setColor(String.valueOf(stack.pop()));
+                case WAIT -> {
+                    long ms = (long) (toDouble(stack.pop()) * 1000);
+                    try { Thread.sleep(ms); } catch (InterruptedException ignored) {}
+                }
+                case FETCH -> {
+                    String url = String.valueOf(stack.pop());
+                    try {
+                        var client = java.net.http.HttpClient.newHttpClient();
+                        var req = java.net.http.HttpRequest.newBuilder(java.net.URI.create(url)).GET().build();
+                        var res = client.send(req, java.net.http.HttpResponse.BodyHandlers.ofString());
+                        storeVar((String) instr.operand(), res.body());
+                    } catch (Exception e) {
+                        throw new RuntimeException("Runtime Error: Fetch failed for '" + url + "': " + e.getMessage());
+                    }
+                }
                 case HALT -> {
                     return;
                 }

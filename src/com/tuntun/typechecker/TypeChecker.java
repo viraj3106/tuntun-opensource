@@ -81,6 +81,11 @@ public class TypeChecker {
             }
             case Stmt.Sort s -> checkExpr(s.list());
             case Stmt.Reverse r -> checkExpr(r.list());
+            case Stmt.DrawCircle dc -> { checkExpr(dc.x()); checkExpr(dc.y()); checkExpr(dc.size()); }
+            case Stmt.DrawBox db -> { checkExpr(db.x()); checkExpr(db.y()); checkExpr(db.w()); checkExpr(db.h()); }
+            case Stmt.SetColor sc -> checkExpr(sc.color());
+            case Stmt.Wait w -> checkExpr(w.seconds());
+            case Stmt.Fetch f -> { checkExpr(f.url()); variables.put(f.varName(), Type.STRING); }
             case Stmt.SetItem si -> {
                 Type idxType = checkExpr(si.index());
                 if (!idxType.isNumeric()) {

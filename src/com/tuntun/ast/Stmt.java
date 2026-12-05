@@ -25,6 +25,11 @@ public sealed interface Stmt permits
     Stmt.Put,
     Stmt.Sort,
     Stmt.Reverse,
+    Stmt.DrawCircle,
+    Stmt.DrawBox,
+    Stmt.SetColor,
+    Stmt.Wait,
+    Stmt.Fetch,
     Stmt.Block {
 
     record Set(String name, Expr value, int line, int column) implements Stmt {}
@@ -70,6 +75,16 @@ public sealed interface Stmt permits
     record Sort(Expr list, int line, int column) implements Stmt {}
 
     record Reverse(Expr list, int line, int column) implements Stmt {}
+
+    record DrawCircle(Expr x, Expr y, Expr size, int line, int column) implements Stmt {}
+
+    record DrawBox(Expr x, Expr y, Expr w, Expr h, int line, int column) implements Stmt {}
+
+    record SetColor(Expr color, int line, int column) implements Stmt {}
+
+    record Wait(Expr seconds, int line, int column) implements Stmt {}
+
+    record Fetch(Expr url, String varName, int line, int column) implements Stmt {}
 
     record Block(List<Stmt> statements) implements Stmt {}
 }

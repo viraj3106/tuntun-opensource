@@ -122,6 +122,31 @@ public class BytecodeCompiler {
                 compileExpr(r.list());
                 chunk.emit(OpCode.LIST_REVERSE);
             }
+            case Stmt.DrawCircle dc -> {
+                compileExpr(dc.x());
+                compileExpr(dc.y());
+                compileExpr(dc.size());
+                chunk.emit(OpCode.DRAW_CIRCLE);
+            }
+            case Stmt.DrawBox db -> {
+                compileExpr(db.x());
+                compileExpr(db.y());
+                compileExpr(db.w());
+                compileExpr(db.h());
+                chunk.emit(OpCode.DRAW_BOX);
+            }
+            case Stmt.SetColor sc -> {
+                compileExpr(sc.color());
+                chunk.emit(OpCode.SET_COLOR);
+            }
+            case Stmt.Wait w -> {
+                compileExpr(w.seconds());
+                chunk.emit(OpCode.WAIT);
+            }
+            case Stmt.Fetch f -> {
+                compileExpr(f.url());
+                chunk.emit(OpCode.FETCH, f.varName());
+            }
             case Stmt.SetItem si -> {
                 compileExpr(si.list());
                 compileExpr(si.index());

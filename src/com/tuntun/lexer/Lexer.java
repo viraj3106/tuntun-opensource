@@ -86,6 +86,14 @@ public class Lexer {
         KEYWORDS.put("decimal", TokenType.DECIMAL);
         KEYWORDS.put("text", TokenType.TEXT);
         KEYWORDS.put("type", TokenType.TYPE);
+        KEYWORDS.put("draw", TokenType.DRAW);
+        KEYWORDS.put("circle", TokenType.CIRCLE);
+        KEYWORDS.put("box", TokenType.BOX);
+        KEYWORDS.put("size", TokenType.SIZE);
+        KEYWORDS.put("color", TokenType.COLOR);
+        KEYWORDS.put("wait", TokenType.WAIT);
+        KEYWORDS.put("seconds", TokenType.SECONDS);
+        KEYWORDS.put("fetch", TokenType.FETCH);
         KEYWORDS.put("define", TokenType.DEFINE);
         KEYWORDS.put("return", TokenType.RETURN);
         KEYWORDS.put("true", TokenType.BOOLEAN);
