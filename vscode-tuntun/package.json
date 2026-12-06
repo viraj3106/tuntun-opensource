@@ -3,7 +3,7 @@
   "publisher": "viraj3106",
   "displayName": "Tuntun Language",
   "description": "Syntax highlighting for the Tuntun natural-language programming language (.tun)",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "license": "MIT",
   "icon": "icons/tuntun-icon.png",
   "repository": {

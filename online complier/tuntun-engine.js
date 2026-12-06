@@ -50,7 +50,9 @@ const KEYWORDS = new Set([
   "uppercase", "lowercase", "split", "join", "with", "contains",
   "convert", "integer", "decimal", "text",
   "power", "square", "root", "absolute", "round", "floor", "ceiling", "minimum", "maximum",
-  "trim", "substring", "replace", "find"
+  "trim", "substring", "replace", "find",
+  "draw", "circle", "box", "size", "color", "wait", "seconds", "fetch",
+  "try", "catch", "random", "between", "current", "date", "time"
 ]);
 
 function tokenize(source) {
@@ -148,6 +150,10 @@ class Parser {
 
   statement() {
     if (this.match("SET")) {
+      if (this.match("COLOR")) {
+        this.consume("TO", "Expected 'to' after 'set color'.");
+        return { type: "SetColor", color: this.expr() };
+      }
       if (this.match("ITEM")) {
         const index = this.expr();
         this.consume("OF", "Expected 'of' after item index.");
@@ -278,6 +284,30 @@ class Parser {
     }
     if (this.match("SORT")) return { type: "Sort", list: this.primary() };
     if (this.match("REVERSE")) return { type: "Reverse", list: this.primary() };
+    if (this.match("DRAW")) {
+      if (this.match("CIRCLE")) {
+        this.consume("AT", "Expected 'at'.");
+        const x = this.expr(); this.consume(",", "Expected ','.");
+        const y = this.expr(); this.consume("SIZE", "Expected 'size'.");
+        return { type: "DrawCircle", x, y, size: this.expr() };
+      }
+      if (this.match("BOX")) {
+        this.consume("AT", "Expected 'at'.");
+        const x = this.expr(); this.consume(",", "Expected ','.");
+        const y = this.expr(); this.consume("SIZE", "Expected 'size'.");
+        const w = this.expr(); this.consume(",", "Expected ','.");
+        return { type: "DrawBox", x, y, w, h: this.expr() };
+      }
+      throw new Error("Parse Error: Expected 'circle' or 'box' after 'draw'.");
+    }
+    if (this.match("TRY")) {
+      this.skipNL(); this.consume("{", "Expected '{'.");
+      const tryB = this.block();
+      this.skipNL(); this.consume("CATCH", "Expected 'catch'.");
+      const errVar = this.consumeVar("Expected error variable.").lexeme;
+      this.skipNL(); this.consume("{", "Expected '{'.");
+      return { type: "TryCatch", tryB, errVar, catchB: this.block() };
+    }
     if (this.check("IDENTIFIER") || this.check("A")) {
       return { type: "ExprStmt", expr: this.expr() };
     }
@@ -403,6 +433,16 @@ class Parser {
       const needle = this.primary(); this.consume("IN", "Expected 'in'.");
       return { type: "Contains", needle, haystack: this.primary() };
     }
+    if (this.match("RANDOM")) {
+      this.consume("BETWEEN", "Expected 'between'.");
+      const min = this.arith(); this.consume("AND", "Expected 'and'.");
+      return { type: "RandomBetween", min, max: this.arith() };
+    }
+    if (this.match("CURRENT")) {
+      if (this.match("DATE")) return { type: "CurrentDate" };
+      if (this.match("TIME")) return { type: "CurrentTime" };
+      throw new Error("Parse Error: Expected 'date' or 'time'.");
+    }
     if (this.match("{")) { this.consume("}", "Expected '}' for empty map."); return { type: "MapLit" }; }
     if (this.match("[")) {
       const elements = [];
@@ -499,6 +539,12 @@ function executeProgram(stmts, onPrint, onFixWord, customInputLines = []) {
         if (hay instanceof Map) return hay.has(needle);
         return false;
       }
+      case "RandomBetween": {
+        const min = Math.ceil(evalExpr(e.min)), max = Math.floor(evalExpr(e.max));
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+      }
+      case "CurrentDate": return new Date().toISOString().slice(0, 10);
+      case "CurrentTime": return new Date().toTimeString().slice(0, 8);
       case "Call": {
         const fn = funcs[e.name];
         if (!fn) throw new Error(`Runtime Error: Undefined function '${e.name}'.`);
@@ -535,6 +581,26 @@ function executeProgram(stmts, onPrint, onFixWord, customInputLines = []) {
         }
         case "Print": onPrint(formatVal(evalExpr(s.value))); break;
         case "FixWord": onFixWord(String(evalExpr(s.text)), Number(evalExpr(s.x)), Number(evalExpr(s.y))); break;
+        case "SetColor": ctx.fillStyle = String(evalExpr(s.color)); break;
+        case "DrawCircle": {
+          ctx.beginPath();
+          ctx.arc(Number(evalExpr(s.x)), Number(evalExpr(s.y)), Number(evalExpr(s.size)) / 2, 0, Math.PI * 2);
+          ctx.fill();
+          break;
+        }
+        case "DrawBox": {
+          ctx.fillRect(Number(evalExpr(s.x)), Number(evalExpr(s.y)), Number(evalExpr(s.w)), Number(evalExpr(s.h)));
+          break;
+        }
+        case "TryCatch": {
+          try { runBlock(s.tryB); }
+          catch (err) {
+            if (err instanceof ReturnSignal || err instanceof BreakSignal || err instanceof ContinueSignal) throw err;
+            storeVar(s.errVar, err.message);
+            runBlock(s.catchB);
+          }
+          break;
+        }
         case "Ask": {
           let val;
           if (inputIdx < customInputLines.length) {
