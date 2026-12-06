@@ -59,6 +59,7 @@ public class Parser {
         if (match(TokenType.DRAW)) return drawStatement();
         if (match(TokenType.WAIT)) return waitStatement();
         if (match(TokenType.FETCH)) return fetchStatement();
+        if (match(TokenType.POST)) return postStatement();
         if (match(TokenType.TRY)) return tryCatchStatement();
         if (match(TokenType.LBRACE)) return block();
 
@@ -226,6 +227,16 @@ public class Parser {
         consume(TokenType.INTO, "Expected 'into' after URL in 'fetch'.");
         Token varName = consumeVarName("Expected variable name after 'into'.");
         return new Stmt.Fetch(url, varName.lexeme(), tok.line(), tok.column());
+    }
+
+    private Stmt postStatement() {
+        Token tok = previous();
+        Expr body = expression();
+        consume(TokenType.TO, "Expected 'to' after body in 'post'.");
+        Expr url = expression();
+        consume(TokenType.INTO, "Expected 'into' after URL in 'post'.");
+        Token varName = consumeVarName("Expected variable name after 'into'.");
+        return new Stmt.Post(body, url, varName.lexeme(), tok.line(), tok.column());
     }
 
     private Stmt tryCatchStatement() {

@@ -452,6 +452,25 @@ public class VirtualMachine {
                         throw new RuntimeException("Runtime Error: Fetch failed for '" + url + "': " + e.getMessage());
                     }
                 }
+                case POST -> {
+                    String url = String.valueOf(stack.pop());
+                    String body = String.valueOf(stack.pop());
+                    if (!url.startsWith("http://") && !url.startsWith("https://")) {
+                        throw new RuntimeException("Security Error: Only http:// and https:// URLs are allowed.");
+                    }
+                    try {
+                        var client = java.net.http.HttpClient.newBuilder()
+                            .connectTimeout(java.time.Duration.ofSeconds(10)).build();
+                        var req = java.net.http.HttpRequest.newBuilder(java.net.URI.create(url))
+                            .header("Content-Type", "application/json")
+                            .timeout(java.time.Duration.ofSeconds(10))
+                            .POST(java.net.http.HttpRequest.BodyPublishers.ofString(body)).build();
+                        var res = client.send(req, java.net.http.HttpResponse.BodyHandlers.ofString());
+                        storeVar((String) instr.operand(), res.body());
+                    } catch (Exception e) {
+                        throw new RuntimeException("Runtime Error: Post failed for '" + url + "': " + e.getMessage());
+                    }
+                }
                 case TRY_BEGIN -> tryCatchStack.push((int) instr.operand());
                 case TRY_END -> { if (!tryCatchStack.isEmpty()) tryCatchStack.pop(); }
                 case RANDOM_BETWEEN -> {

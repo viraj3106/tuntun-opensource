@@ -66,6 +66,7 @@ public enum OpCode {
     SET_COLOR,
     WAIT,
     FETCH,
+    POST,
     TRY_BEGIN,
     TRY_END,
     RANDOM_BETWEEN,

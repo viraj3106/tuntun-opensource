@@ -86,6 +86,7 @@ public class TypeChecker {
             case Stmt.SetColor sc -> checkExpr(sc.color());
             case Stmt.Wait w -> checkExpr(w.seconds());
             case Stmt.Fetch f -> { checkExpr(f.url()); variables.put(f.varName(), Type.STRING); }
+            case Stmt.Post p -> { checkExpr(p.body()); checkExpr(p.url()); variables.put(p.varName(), Type.STRING); }
             case Stmt.TryCatch tc -> {
                 checkStmt(tc.tryBlock());
                 variables.put(tc.errVar(), Type.STRING);

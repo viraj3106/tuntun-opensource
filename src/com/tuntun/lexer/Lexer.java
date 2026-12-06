@@ -94,6 +94,7 @@ public class Lexer {
         KEYWORDS.put("wait", TokenType.WAIT);
         KEYWORDS.put("seconds", TokenType.SECONDS);
         KEYWORDS.put("fetch", TokenType.FETCH);
+        KEYWORDS.put("post", TokenType.POST);
         KEYWORDS.put("try", TokenType.TRY);
         KEYWORDS.put("catch", TokenType.CATCH);
         KEYWORDS.put("random", TokenType.RANDOM);

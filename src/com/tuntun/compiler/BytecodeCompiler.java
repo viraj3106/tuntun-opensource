@@ -147,6 +147,11 @@ public class BytecodeCompiler {
                 compileExpr(f.url());
                 chunk.emit(OpCode.FETCH, f.varName());
             }
+            case Stmt.Post p -> {
+                compileExpr(p.body());
+                compileExpr(p.url());
+                chunk.emit(OpCode.POST, p.varName());
+            }
             case Stmt.TryCatch tc -> {
                 int tryBegin = chunk.emit(OpCode.TRY_BEGIN, 0);
                 compileStmt(tc.tryBlock());

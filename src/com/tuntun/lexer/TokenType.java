@@ -95,6 +95,7 @@ public enum TokenType {
     WAIT,
     SECONDS,
     FETCH,
+    POST,
     TRY,
     CATCH,
     RANDOM,
